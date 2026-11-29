@@ -1,0 +1,42 @@
+name: ساخت نارنج
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: ایجاد پوسته پلتفرم‌ها
+        run: |
+          cp pubspec.yaml /tmp/narenj-pubspec.yaml
+          flutter create --platforms=android,web --org ir.narenj --project-name narenj .
+          cp /tmp/narenj-pubspec.yaml pubspec.yaml
+          sed -i 's/android:label="narenj"/android:label="نارنج"/' android/app/src/main/AndroidManifest.xml
+          flutter pub get
+      - name: ساخت APK نصب اولیه
+        run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: narenj-android-preview
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+      - name: ساخت وب
+        run: flutter build web --release --base-href /newfilmcase/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: narenj-web
+          path: build/web
+          if-no-files-found: error
