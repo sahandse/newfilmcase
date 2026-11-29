@@ -5,6 +5,7 @@ import 'catalog.dart';
 import 'components.dart';
 import 'fa.dart';
 import 'screens.dart';
+import 'player.dart';
 
 void main() => runApp(const NarenjApp());
 class NarenjApp extends StatelessWidget {
@@ -26,8 +27,7 @@ class _HomeState extends State<Home> {
     appBar: AppBar(title: Text(movie.title)),body: ListView(padding: const EdgeInsets.all(20),children: [
       SizedBox(height: 320,child: PosterCard(movie: movie)),const SizedBox(height: 20),
       Text(movie.synopsis),Chip(label: Text(movie.genre)),
-      FilledButton(onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('برای پخش، منبع ویدیویی باید به API متصل شود.'))),child: const Text('پخش قسمت ۱')),
+      FilledButton(onPressed: () => Navigator.push(context,MaterialPageRoute<void>(builder: (_) => PlayerScreen(title: movie.title,sources: const {}))),child: const Text('پخش قسمت ۱')),
     ]))));
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
