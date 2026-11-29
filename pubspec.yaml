@@ -9,5 +9,6 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  video_player: ^2.9.2
 flutter:
   uses-material-design: true
