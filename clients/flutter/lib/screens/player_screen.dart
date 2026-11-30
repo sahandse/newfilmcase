@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:video_player/video_player.dart';
 import '../models/title_item.dart';
 import '../theme/app_theme.dart';
 import '../utils/persian_utils.dart';
@@ -21,70 +23,196 @@ class PlayerScreen extends StatefulWidget {
 }
 
 class _PlayerScreenState extends State<PlayerScreen> {
-  bool _isPlaying = true;
-  double _currentPositionSec = 120.0;
-  final double _totalDurationSec = 6240.0; // ~1h 44m
+  VideoPlayerController? _controller;
+  bool _isInitialized = false;
+  bool _hasError = false;
+  String _errorMessage = '';
   bool _showControls = true;
   double _playbackSpeed = 1.0;
-  String _selectedQuality = '۱۰۸۰p';
+
+  String? get _resolvedUrl {
+    if (widget.customUrl != null && widget.customUrl!.isNotEmpty) {
+      return widget.customUrl;
+    }
+    for (final key in ['dubbed', 'subtitled']) {
+      final list = widget.item.groups[key] ?? [];
+      for (final v in list) {
+        if (v.streamUrl != null && v.streamUrl!.isNotEmpty) return v.streamUrl;
+        if (v.downloadUrl != null && v.downloadUrl!.isNotEmpty) return v.downloadUrl;
+      }
+    }
+    return null;
+  }
 
   @override
   void initState() {
     super.initState();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    SystemChrome.setPreferredOrientations([
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+      DeviceOrientation.portraitUp,
+    ]);
+    _initPlayer();
+  }
+
+  Future<void> _initPlayer() async {
+    final url = _resolvedUrl;
+    if (url == null || url.isEmpty) {
+      setState(() {
+        _hasError = true;
+        _errorMessage = 'لینک پخش برای این اثر ثبت نشده است.';
+      });
+      return;
+    }
+
+    try {
+      final ctrl = VideoPlayerController.networkUrl(Uri.parse(url));
+      _controller = ctrl;
+      await ctrl.initialize();
+      ctrl.addListener(() {
+        if (mounted) setState(() {});
+      });
+      await ctrl.play();
+      if (mounted) {
+        setState(() {
+          _isInitialized = true;
+          _hasError = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _hasError = true;
+          _errorMessage = 'امکان پخش مستقیم در برنامه وجود ندارد. می‌توانید در پخش‌کننده دستگاه باز کنید.';
+        });
+      }
+    }
   }
 
   @override
   void dispose() {
+    _controller?.dispose();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     super.dispose();
   }
 
-  void _toggleControls() {
-    setState(() => _showControls = !_showControls);
+  void _togglePlayPause() {
+    final ctrl = _controller;
+    if (ctrl == null || !_isInitialized) return;
+    setState(() {
+      if (ctrl.value.isPlaying) {
+        ctrl.pause();
+      } else {
+        ctrl.play();
+      }
+    });
   }
 
-  void _seekBy(double delta) {
-    setState(() {
-      _currentPositionSec = (_currentPositionSec + delta).clamp(0.0, _totalDurationSec);
-    });
+  void _seekBy(int seconds) {
+    final ctrl = _controller;
+    if (ctrl == null || !_isInitialized) return;
+    final pos = ctrl.value.position + Duration(seconds: seconds);
+    final clamped = pos < Duration.zero
+        ? Duration.zero
+        : (pos > ctrl.value.duration ? ctrl.value.duration : pos);
+    ctrl.seekTo(clamped);
+  }
+
+  String _formatDuration(Duration d) {
+    final h = d.inHours;
+    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    final str = h > 0 ? '$h:$m:$s' : '$m:$s';
+    return PersianUtils.toPersianDigits(str);
   }
 
   @override
   Widget build(BuildContext context) {
     final titleText = widget.customTitle ?? widget.item.displayName;
+    final ctrl = _controller;
+    final url = _resolvedUrl;
 
     return Scaffold(
       backgroundColor: Colors.black,
       body: GestureDetector(
-        onTap: _toggleControls,
+        onTap: () => setState(() => _showControls = !_showControls),
         behavior: HitTestBehavior.opaque,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // Video Surface (or Backdrop preview)
-            if (widget.item.backdrop != null || widget.item.poster != null)
+            // Video Surface
+            if (_isInitialized && ctrl != null)
+              Center(
+                child: AspectRatio(
+                  aspectRatio: ctrl.value.aspectRatio > 0 ? ctrl.value.aspectRatio : 16 / 9,
+                  child: VideoPlayer(ctrl),
+                ),
+              )
+            else if (widget.item.backdrop != null || widget.item.poster != null)
               Image.network(
                 widget.item.backdrop ?? widget.item.poster!,
                 fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const Center(
-                  child: Icon(Icons.movie_rounded, color: Colors.white24, size: 80),
+                errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+              ),
+
+            if (!_isInitialized && !_hasError)
+              Container(
+                color: Colors.black54,
+                child: const Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(color: AppTheme.primary),
+                      SizedBox(height: 12),
+                      Text(
+                        'در حال بارگذاری ویدیو...',
+                        style: TextStyle(color: Colors.white, fontFamily: AppTheme.fontFamily),
+                      ),
+                    ],
+                  ),
                 ),
               ),
 
-            // Shading
-            Container(color: Colors.black.withOpacity(0.55)),
+            if (_hasError)
+              Container(
+                color: Colors.black87,
+                padding: const EdgeInsets.all(24),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.error_outline_rounded, color: AppTheme.primary, size: 52),
+                      const SizedBox(height: 12),
+                      Text(
+                        _errorMessage,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white, fontSize: 14, fontFamily: AppTheme.fontFamily),
+                      ),
+                      if (url != null) ...[
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          onPressed: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+                          style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primary, foregroundColor: Colors.black),
+                          icon: const Icon(Icons.open_in_new_rounded),
+                          label: const Text('باز کردن در پخش‌کننده دستگاه', style: TextStyle(fontFamily: AppTheme.fontFamily, fontWeight: FontWeight.w800)),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
 
-            // Sleek Filimo Overlay Controls
+            // Overlay Controls
             if (_showControls) ...[
-              // Top Bar
               Positioned(
                 top: 0,
                 left: 0,
                 right: 0,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-                  decoration: BoxDecoration(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  decoration: const BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
@@ -98,213 +226,117 @@ class _PlayerScreenState extends State<PlayerScreen> {
                           icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
                           onPressed: () => Navigator.of(context).pop(),
                         ),
-                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             titleText,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              fontFamily: AppTheme.fontFamily,
-                            ),
+                            style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800, fontFamily: AppTheme.fontFamily),
                           ),
                         ),
-                        // Quality Selector Pill
-                        GestureDetector(
-                          onTap: _showQualityPicker,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.15),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Row(
-                              children: [
-                                Text(
-                                  _selectedQuality,
-                                  style: const TextStyle(
-                                    color: AppTheme.primary,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    fontFamily: AppTheme.fontFamily,
-                                  ),
-                                ),
-                                const Icon(Icons.arrow_drop_down_rounded, color: AppTheme.primary, size: 18),
-                              ],
-                            ),
+                        if (url != null)
+                          IconButton(
+                            icon: const Icon(Icons.open_in_new_rounded, color: Colors.white70),
+                            tooltip: 'پخش‌کننده خارجی',
+                            onPressed: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
                           ),
-                        ),
                       ],
                     ),
                   ),
                 ),
               ),
 
-              // Central Controls: Rewind 10s, Play/Pause, Forward 10s
-              Center(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    IconButton(
-                      iconSize: 44,
-                      icon: const Icon(Icons.replay_10_rounded, color: Colors.white),
-                      onPressed: () => _seekBy(-10),
-                      tooltip: '۱۰ ثانیه قبل',
-                    ),
-                    const SizedBox(width: 32),
-                    GestureDetector(
-                      onTap: () => setState(() => _isPlaying = !_isPlaying),
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppTheme.primary,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppTheme.primary.withOpacity(0.4),
-                              blurRadius: 16,
-                            ),
-                          ],
-                        ),
-                        child: Icon(
-                          _isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+              if (_isInitialized && ctrl != null)
+                Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        iconSize: 38,
+                        color: Colors.white,
+                        icon: const Icon(Icons.replay_10_rounded),
+                        onPressed: () => _seekBy(-10),
+                      ),
+                      const SizedBox(width: 24),
+                      Container(
+                        decoration: const BoxDecoration(color: AppTheme.primary, shape: BoxShape.circle),
+                        child: IconButton(
+                          iconSize: 42,
                           color: Colors.black,
-                          size: 38,
+                          icon: Icon(ctrl.value.isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                          onPressed: _togglePlayPause,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 32),
-                    IconButton(
-                      iconSize: 44,
-                      icon: const Icon(Icons.forward_10_rounded, color: Colors.white),
-                      onPressed: () => _seekBy(10),
-                      tooltip: '۱۰ ثانیه بعد',
-                    ),
-                  ],
-                ),
-              ),
-
-              // Bottom Progress Bar & Time
-              Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [Colors.black87, Colors.transparent],
-                    ),
+                      const SizedBox(width: 24),
+                      IconButton(
+                        iconSize: 38,
+                        color: Colors.white,
+                        icon: const Icon(Icons.forward_10_rounded),
+                        onPressed: () => _seekBy(10),
+                      ),
+                    ],
                   ),
-                  child: SafeArea(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Progress Slider
-                        SliderTheme(
-                          data: SliderTheme.of(context).copyWith(
-                            trackHeight: 3.5,
-                            activeTrackColor: AppTheme.primary,
-                            inactiveTrackColor: Colors.white24,
-                            thumbColor: AppTheme.primary,
-                            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-                            overlayColor: AppTheme.primary.withOpacity(0.2),
+                ),
+
+              if (_isInitialized && ctrl != null)
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.bottomCenter,
+                        end: Alignment.topCenter,
+                        colors: [Colors.black87, Colors.transparent],
+                      ),
+                    ),
+                    child: SafeArea(
+                      top: false,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          VideoProgressIndicator(
+                            ctrl,
+                            allowScrubbing: true,
+                            colors: const VideoProgressColors(
+                              playedColor: AppTheme.primary,
+                              bufferedColor: Colors.white30,
+                              backgroundColor: Colors.white12,
+                            ),
                           ),
-                          child: Slider(
-                            value: _currentPositionSec,
-                            min: 0,
-                            max: _totalDurationSec,
-                            onChanged: (val) => setState(() => _currentPositionSec = val),
-                          ),
-                        ),
-                        // Time Row
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Row(
+                          const SizedBox(height: 6),
+                          Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Text(
-                                PersianUtils.formatDuration(_currentPositionSec.toInt()),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontFamily: AppTheme.fontFamily,
-                                ),
+                                '${_formatDuration(ctrl.value.position)} / ${_formatDuration(ctrl.value.duration)}',
+                                style: const TextStyle(color: Colors.white70, fontSize: 12, fontFamily: AppTheme.fontFamily),
                               ),
-                              Text(
-                                PersianUtils.formatDuration(_totalDurationSec.toInt()),
-                                style: const TextStyle(
-                                  color: Colors.white60,
-                                  fontSize: 12,
-                                  fontFamily: AppTheme.fontFamily,
+                              TextButton(
+                                onPressed: () {
+                                  final speeds = [1.0, 1.25, 1.5, 2.0, 0.75];
+                                  final next = speeds[(speeds.indexOf(_playbackSpeed) + 1) % speeds.length];
+                                  ctrl.setPlaybackSpeed(next);
+                                  setState(() => _playbackSpeed = next);
+                                },
+                                child: Text(
+                                  '${PersianUtils.toPersianDigits(_playbackSpeed.toString())}x',
+                                  style: const TextStyle(color: AppTheme.primary, fontWeight: FontWeight.w800),
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
             ],
           ],
         ),
       ),
-    );
-  }
-
-  void _showQualityPicker() {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppTheme.surfaceElevated,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (context) {
-        final qualities = ['۱۰۸۰p Full HD', '۷۲۰p HD', '۴۸۰p SD'];
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                  'انتخاب کیفیت پخش',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    fontFamily: AppTheme.fontFamily,
-                  ),
-                ),
-              ),
-              ...qualities.map((q) {
-                final isSelected = _selectedQuality == q.split(' ').first;
-                return ListTile(
-                  title: Text(
-                    q,
-                    style: TextStyle(
-                      color: isSelected ? AppTheme.primary : AppTheme.textPrimary,
-                      fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-                      fontFamily: AppTheme.fontFamily,
-                    ),
-                  ),
-                  trailing: isSelected ? const Icon(Icons.check_rounded, color: AppTheme.primary) : null,
-                  onTap: () {
-                    setState(() => _selectedQuality = q.split(' ').first);
-                    Navigator.of(context).pop();
-                  },
-                );
-              }),
-            ],
-          ),
-        );
-      },
     );
   }
 }

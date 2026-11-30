@@ -455,14 +455,32 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Widget _buildMovieVersionsList() {
-    final versions = [
-      {'quality': '۱۰۸۰p Full HD', 'size': '۲.۱ گیگابایت', 'dubbed': true},
-      {'quality': '۷۲۰p HD', 'size': '۱.۲ گیگابایت', 'dubbed': true},
-      {'quality': '۴۸۰p SD', 'size': '۶۵۰ مگابایت', 'dubbed': false},
+    final dubbed = _title.groups['dubbed'] ?? [];
+    final subtitled = _title.groups['subtitled'] ?? [];
+    final allVersions = <Map<String, dynamic>>[
+      ...dubbed.map((v) => {'version': v, 'label': 'دوبله فارسی'}),
+      ...subtitled.map((v) => {'version': v, 'label': 'زیرنویس چسبیده'}),
     ];
 
+    if (allVersions.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppTheme.surfaceElevated,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Text(
+          'لینک پخش یا دانلود برای این اثر ثبت نشده است.',
+          style: TextStyle(color: AppTheme.textMuted, fontFamily: AppTheme.fontFamily, fontSize: 13),
+        ),
+      );
+    }
+
     return Column(
-      children: versions.map((v) {
+      children: allVersions.map((entry) {
+        final v = entry['version'] as MediaVersion;
+        final langLabel = entry['label'] as String;
+        final playUrl = v.streamUrl ?? v.downloadUrl;
         return Container(
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -482,7 +500,7 @@ class _DetailScreenState extends State<DetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        v['quality'] as String,
+                        '${v.qualityDisplay} · $langLabel',
                         style: const TextStyle(
                           color: AppTheme.textPrimary,
                           fontSize: 13,
@@ -490,14 +508,15 @@ class _DetailScreenState extends State<DetailScreen> {
                           fontFamily: AppTheme.fontFamily,
                         ),
                       ),
-                      Text(
-                        'حجم: ${v['size']}',
-                        style: const TextStyle(
-                          color: AppTheme.textMuted,
-                          fontSize: 11,
-                          fontFamily: AppTheme.fontFamily,
+                      if (v.sizeLabel.isNotEmpty)
+                        Text(
+                          'حجم: ${v.sizeLabel}',
+                          style: const TextStyle(
+                            color: AppTheme.textMuted,
+                            fontSize: 11,
+                            fontFamily: AppTheme.fontFamily,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ],
@@ -505,18 +524,15 @@ class _DetailScreenState extends State<DetailScreen> {
               Row(
                 children: [
                   IconButton(
-                    onPressed: () => _playVideo(),
-                    icon: const Icon(Icons.play_circle_filled_rounded, color: AppTheme.primary, size: 28),
+                    onPressed: playUrl != null && playUrl.isNotEmpty
+                        ? () => _playVideo(url: playUrl, title: '${_title.displayName} (${v.qualityDisplay})')
+                        : null,
+                    icon: Icon(
+                      Icons.play_circle_filled_rounded,
+                      color: playUrl != null && playUrl.isNotEmpty ? AppTheme.primary : AppTheme.textMuted,
+                      size: 28,
+                    ),
                     tooltip: 'پخش',
-                  ),
-                  IconButton(
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('دانلود آغاز شد...')),
-                      );
-                    },
-                    icon: const Icon(Icons.download_for_offline_rounded, color: AppTheme.textSecondary, size: 24),
-                    tooltip: 'دانلود',
                   ),
                 ],
               ),

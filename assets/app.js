@@ -1109,7 +1109,30 @@ function play(src, t, media) {
     dialog = document.querySelector("#player-dialog");
   document.querySelector("#player-title").textContent = titleName(t);
   const key = `filmcase-position-${t.id}-${media}`;
-  video.src = src;
+  if (window._filmcaseHls) { window._filmcaseHls.destroy(); window._filmcaseHls = null; }
+  if (String(src).includes(".m3u8") && !video.canPlayType("application/vnd.apple.mpegurl")) {
+    const startHls = () => {
+      if (window.Hls && window.Hls.isSupported()) {
+        const hls = new window.Hls();
+        hls.loadSource(src);
+        hls.attachMedia(video);
+        window._filmcaseHls = hls;
+        hls.on(window.Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+      } else {
+        video.src = src;
+      }
+    };
+    if (window.Hls) startHls();
+    else {
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js";
+      s.onload = startHls;
+      s.onerror = () => { video.src = src; };
+      document.head.appendChild(s);
+    }
+  } else {
+    video.src = src;
+  }
   video.onloadedmetadata = () => {
     if(Number.isFinite(video.duration)&&video.duration>0)write(`filmcase-duration-${t.id}-${media}`,video.duration);
     const pos = read(key, 0);
