@@ -8,7 +8,7 @@ class FilmcaseStore extends ChangeNotifier {
   final CatalogRepository? repository;
   final AuthClient auth;
   late final EditorialStore editorial = EditorialStore(auth);
-  FilmcaseStore({CatalogRepository? repository,AuthClient? auth}) : repository = repository,auth = auth ?? AuthClient() {this.auth.addListener(notifyListeners);}
+  FilmcaseStore({this.repository,AuthClient? auth}) : auth = auth ?? AuthClient() {this.auth.addListener(notifyListeners);}
   List<Movie> catalog = [];
   final Set<String> saved = {};
   bool loading = true;

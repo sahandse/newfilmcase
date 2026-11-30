@@ -48,8 +48,9 @@ class DetailsScreen extends StatelessWidget {
       Padding(padding: const EdgeInsets.symmetric(vertical: 12),child: Text(movie.synopsis,style: const TextStyle(color: FilmcaseTheme.muted,height: 1.9))),
       FilledButton.icon(onPressed: () => openPlayer(context,movie,auth: store.auth),icon: const Icon(Icons.play_arrow),
         label: Text(movie.episodes.isEmpty ? 'پخش فیلم' : 'پخش قسمت ۱')),
-      const SizedBox(height: 8),ListenableBuilder(listenable: store,builder: (_,child) => Row(spacing: 8,children: [
+      const SizedBox(height: 8),ListenableBuilder(listenable: store,builder: (_,child) => Row(children: [
         Expanded(child: TextButton.icon(onPressed: () => store.toggle(movie),icon: Icon(store.saved.contains(movie.id) ? Icons.check : Icons.add),label: const Text(Fa.myList))),
+        const SizedBox(width: 8),
         Expanded(child: TextButton.icon(onPressed: () async {
           if(!store.auth.configured){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('ابتدا سرور را متصل کنید.')));return;}
           try{final response=await store.auth.client.post(Uri.parse('${store.auth.apiBase}/catalog/${movie.id}/playback'),headers:store.auth.headers,body:jsonEncode({if(movie.episodes.isNotEmpty)'episode_id':movie.episodes.first.id}));final data=jsonDecode(response.body) as Map<String,dynamic>;if(response.statusCode!=200)throw AuthFailure('${data['message']}');final links=data['downloads'] as Map? ?? {};if(!context.mounted)return;await showModalBottomSheet<void>(context:context,builder:(_)=>SafeArea(child:ListView(shrinkWrap:true,children:[if(links.isEmpty)const ListTile(title:Text('لینک دانلود موجود نیست.')),for(final e in links.entries)ListTile(title:Text('${e.key}'),trailing:const Icon(Icons.download),onTap:()=>launchUrl(Uri.parse('${e.value}'),mode:LaunchMode.externalApplication))])));}catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));}
@@ -60,11 +61,11 @@ class DetailsScreen extends StatelessWidget {
         const Padding(padding: EdgeInsets.symmetric(vertical: 18),child: Text('قسمت‌ها • فصل ۱',style: TextStyle(fontSize: 18,fontWeight: FontWeight.w900))),
         for(final entry in movie.episodes.indexed) Padding(padding: const EdgeInsets.only(bottom: 8),child: FocusCard(
           onTap: () => openPlayer(context,movie,episode: entry.$1,auth: store.auth),child: Container(color: FilmcaseTheme.card,padding: const EdgeInsets.all(8),
-            child: Row(spacing: 10,children: [SizedBox(width: 92,child: PosterArt(movie: movie,ratio: 16/9,showTitle: false)),
+            child: Row(children: [SizedBox(width: 92,child: PosterArt(movie: movie,ratio: 16/9,showTitle: false)),const SizedBox(width: 10),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
                 Text('قسمت ${Fa.number(entry.$2.number)} • ${entry.$2.title}',style: const TextStyle(fontSize: 12,fontWeight: FontWeight.w800)),
                 Text('${Fa.number(entry.$2.minutes)} دقیقه',style: const TextStyle(color: FilmcaseTheme.muted,fontSize: 11)),
-              ])),const Icon(Icons.play_circle_outline),
+              ])),const SizedBox(width: 10),const Icon(Icons.play_circle_outline),
             ])))),
       ],
       const SizedBox(height: 16),Text(store.auth.configured?'کاتالوگ متصل به سرور فیلم کیس':Fa.mockNotice,style: TextStyle(fontSize: 11,color: FilmcaseTheme.muted)),
@@ -219,7 +220,7 @@ class _DiscussionScreenState extends State<DiscussionScreen> {
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('گفتگوی نمونه')),
     body: Column(children: [const Padding(padding: EdgeInsets.all(16),child: Text('نظرات این صفحه فقط در همین نشست نمایش داده می‌شوند.')),
       Expanded(child: ListView(children: comments.map((c) => ListTile(leading: const CircleAvatar(child: Icon(Icons.person)),title: Text(c))).toList())),
-      SafeArea(child: Padding(padding: const EdgeInsets.all(16),child: Row(spacing: 8,children: [
+      SafeArea(child: Padding(padding: const EdgeInsets.all(16),child: Row(children: [
         Expanded(child: TextField(controller: input,decoration: const InputDecoration(hintText: 'نظر شما...'))),
         IconButton(tooltip: 'ثبت نظر نمونه',onPressed: () {if(input.text.trim().isEmpty) return;setState(() => comments.add(input.text.trim()));input.clear();},icon: const Icon(Icons.send)),
       ]))),

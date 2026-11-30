@@ -22,8 +22,8 @@ class AuthClient extends ChangeNotifier {
   String endpoint;
   final http.Client client;
   final FlutterSecureStorage storage;
-  AuthClient({String endpoint = configuredUrl,http.Client? client,FlutterSecureStorage? storage}) :
-    endpoint = endpoint,client = client ?? http.Client(),storage = storage ?? const FlutterSecureStorage();
+  AuthClient({this.endpoint = configuredUrl,http.Client? client,FlutterSecureStorage? storage}) :
+    client = client ?? http.Client(),storage = storage ?? const FlutterSecureStorage();
   AuthUser? user;
   String? _token;
   Future<void> initializeEndpoint() async {
