@@ -1,0 +1,92 @@
+name: Web and admin checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ["8.2", "8.4"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_sqlite, pdo_mysql, curl, zip, simplexml
+          coverage: none
+      - name: Validate PHP source
+        run: find app bin public tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Test catalog and IMDb import contracts
+        run: php tests/run.php
+      - name: Test series spreadsheet import
+        run: php tests/series_sheet.php
+      - name: Test OMDb people and metadata
+        run: php tests/omdb_contract.php
+      - name: Test sync code length and rate limits
+        run: php tests/sync_integration.php
+      - name: Test web/admin HTTP integration
+        run: python3 tests/http_integration.py
+      - name: Verify one-time cPanel installer
+        run: python3 tests/install_integration.py
+      - name: Check frontend JavaScript
+        run: |
+          node --check public/assets/app.js
+          node --check public/assets/ui.js
+          node --check public/assets/studio.js
+          node tests/media-links.mjs
+          node tests/streaming-layout.mjs
+          node tests/vispar-adaptation.mjs
+          node tests/omdb-presentation.mjs
+      - name: Build cPanel package
+        if: matrix.php == '8.4'
+        run: python3 bin/package.py
+      - uses: actions/upload-artifact@v4
+        if: matrix.php == '8.4'
+        with:
+          name: Filmcase-cPanel
+          path: dist/Filmcase-cPanel.zip
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
+      - name: Install isolated UI test dependencies
+        run: npm ci --prefix tests --ignore-scripts --no-audit --no-fund
+      - name: Verify frontend interactions in a DOM environment
+        run: node --experimental-vm-modules tests/ui.mjs
+  mysql:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: filmcase_test
+          MYSQL_ROOT_PASSWORD: ephemeral-test-only
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pephemeral-test-only"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: pdo_mysql
+          coverage: none
+      - name: Verify cPanel MySQL schema and catalog
+        env:
+          FILMCASE_TEST_MYSQL_DSN: mysql:host=127.0.0.1;port=3306;dbname=filmcase_test;charset=utf8mb4
+          FILMCASE_TEST_MYSQL_USER: root
+          FILMCASE_TEST_MYSQL_PASSWORD: ephemeral-test-only
+        run: php tests/mysql.php
+

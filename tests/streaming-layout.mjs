@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+import {cinemaHero} from "../public/assets/studio.js";
+import * as ui from "../public/assets/ui.js";
+const base={id:14,title:'A <script>alert("x")</script>',title_fa:"عنوان اثر",year:"2026",poster:"javascript:alert(1)",availability:{dubbed:true,subtitled:true,free:true}};
+const movie=cinemaHero({...base,kind:"movie"},false,ui);
+assert.ok(movie.includes('#title/14?watch=1'));
+assert.ok(movie.includes('&lt;script&gt;'));
+assert.ok(!movie.includes('src="javascript:'));
+assert.ok(movie.includes("دوبله فارسی")&&movie.includes("زیرنویس فارسی"));
+const series=cinemaHero({...base,kind:"series"},true,ui);
+assert.ok(series.includes('data-scroll="episodes"'));
+assert.ok(series.includes("انتخاب قسمت"));
+const episode=cinemaHero({...base,kind:"episode",season:2,episode:3},true,ui);
+assert.ok(episode.includes('data-scroll="versions"'));
+assert.ok(episode.includes("فصل ۲"));
+console.log("Streaming hero route and escaping checks passed.");

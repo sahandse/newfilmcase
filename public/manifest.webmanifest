@@ -1,0 +1,22 @@
+{
+  "name": "فیلم کیس | Filmcase",
+  "short_name": "فیلم کیس",
+  "description": "تماشای آنلاین فیلم و سریال، دوبله فارسی و زیرنویس با انتخاب کیفیت",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "dir": "rtl",
+  "lang": "fa",
+  "background_color": "#08080c",
+  "theme_color": "#08080c",
+  "categories": ["entertainment", "movies"],
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

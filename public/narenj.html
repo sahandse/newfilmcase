@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نارنج | تماشای آنلاین فیلم و سریال</title>
+<link href="assets/Vazirmatn.woff2" rel="preload" as="font" type="font/woff2" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--sbg:#070709;--stx:#f2f2f4;--sm:#9a9aa3;--sc:#141418;--sl:#24242c;box-sizing:border-box}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--sbg);color:var(--stx);font-family:'Vazirmatn',Tahoma,sans-serif;padding:16px 12px 32px}
+.top{max-width:1100px;margin:0 auto 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.top h1{font-size:20px;font-weight:900;color:#ff6a00}.top h1 span{color:#f5f5f7}
+.top p{font-size:12px;color:var(--sm);margin-top:2px}
+.seg{display:flex;background:var(--sc);border:1px solid var(--sl);border-radius:12px;padding:4px;gap:4px}
+.seg button{font:inherit;font-size:13px;font-weight:700;border:0;background:none;color:var(--sm);padding:8px 16px;border-radius:9px;cursor:pointer;transition:all .2s ease}
+.seg button.on{background:#ff6a00;color:#fff;font-weight:800}
+.seg button:focus-visible{outline:2px solid #ff6a00;outline-offset:2px}
+.stage{max-width:1100px;margin:0 auto}.scr{display:none}.scr.on{display:block}
+.fit{width:100%;overflow:hidden;border-radius:18px}
+.fit>.app{transform-origin:top right}
+
+/* ---- App Theme: Fixed Narenj Dark ---- */
+.app{--bg:#0B0B0D;--cd:#18181C;--o:#ff6a00;--t:#f5f5f7;--m:#9b9ba5;background:var(--bg);color:var(--t);position:relative;overflow:hidden;border-radius:18px}
+.logo{font-weight:900;color:var(--o);font-size:24px;letter-spacing:-.5px;user-select:none}
+.logo i{font-style:normal;color:var(--t)}
+.poster{aspect-ratio:2/3;border-radius:14px;position:relative;overflow:hidden;display:flex;align-items:flex-end;padding:10px;font-weight:800;font-size:13px;line-height:1.3;
+background:radial-gradient(circle at 72% 22%,color-mix(in srgb,var(--a) 70%,#fff) 0,transparent 38%),linear-gradient(160deg,var(--a),var(--b));
+box-shadow:0 4px 14px rgba(0,0,0,.45);transition:transform .2s ease}
+.poster::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.76),transparent 55%)}
+.poster span{position:relative;z-index:1;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+.wide .poster{aspect-ratio:16/9}
+.c{flex:none;transition:transform .2s ease;cursor:pointer}.c small{display:block;margin-top:6px;font-size:11px;color:var(--m);font-weight:600}
+.sc{display:flex;gap:12px;overflow-x:auto;padding:6px 2px 14px;scrollbar-width:none}.sc::-webkit-scrollbar{display:none}
+h3{font-size:18px;font-weight:900;margin:22px 0 10px;color:var(--t)}
+.bar{height:3px;background:#ffffff30;border-radius:3px;margin-top:6px;overflow:hidden}.bar b{display:block;height:100%;background:var(--o);border-radius:3px}
+.btn{font:inherit;font-weight:800;font-size:13px;border:0;border-radius:12px;padding:10px 20px;cursor:pointer;background:var(--o);color:#fff;display:inline-flex;align-items:center;gap:6px;transition:all .15s ease}
+.btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.btn.g{background:#ffffff1f;color:var(--t)}
+.btn.g:hover{background:#ffffff2c}
+.chip{display:inline-block;font-size:11px;padding:4px 12px;border-radius:20px;background:#ffffff14;color:var(--m);font-weight:700}
+.hero{position:relative;display:flex;align-items:flex-end;background:radial-gradient(circle at 25% 30%,color-mix(in srgb,var(--a) 75%,#fff) 0,transparent 45%),linear-gradient(135deg,var(--a),var(--b))}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--bg),transparent 72%),linear-gradient(270deg,rgba(11,11,13,.88),transparent 65%)}
+.hero>div{position:relative;z-index:1}
+.hero h2{font-weight:900;line-height:1.15;letter-spacing:-.5px}
+.hero p{color:#ddd;margin:10px 0 16px;line-height:1.8;max-width:480px}
+
+/* Top 10 Identity Element */
+.t10 .c{display:flex;align-items:flex-end;gap:0}
+.t10 em{font-style:normal;font-weight:900;font-size:84px;line-height:.8;color:transparent;-webkit-text-stroke:2.5px var(--o);margin-left:-14px;position:relative;z-index:2;user-select:none}
+.t10 .poster{width:110px}
+
+/* Web Layout (1100px) */
+.w{width:1100px}.w .nav{display:flex;align-items:center;gap:26px;padding:18px 36px;position:absolute;inset:0 0 auto 0;z-index:5;background:linear-gradient(180deg,rgba(0,0,0,.85),transparent)}
+.w .nav a{font-size:14px;color:#ddd;text-decoration:none;cursor:pointer;font-weight:600;transition:color .15s}
+.w .nav a:hover{color:#fff}
+.w .nav a.on{color:var(--o);font-weight:800}
+.w .nav .sp{flex:1}
+.av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--o),#ffb703);cursor:pointer;border:2px solid rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;color:#000;font-weight:900;font-size:13px}
+.w .hero{height:430px;padding:0 36px 36px}.w .hero h2{font-size:46px}.w .hero p{font-size:14px}
+.w .body{padding:0 36px 36px}.w .c{width:150px}.w .wide .c{width:260px}
+.w .c:hover{transform:translateY(-6px)}
+.com{display:flex;gap:14px;margin-top:10px}.com>div{flex:1;background:var(--cd);border-radius:16px;padding:16px;font-size:12px;line-height:1.8;color:var(--m);border:1px solid rgba(255,255,255,.06);cursor:pointer;transition:border-color .2s}
+.com>div:hover{border-color:rgba(255,106,0,.4)}
+.com b{color:var(--t);display:block;font-size:13px;font-weight:800;margin-bottom:4px}
+.badge{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:11px;margin-inline-start:4px;color:#000;font-weight:900}
+
+/* Phone Layout (360px) */
+.ph{width:360px;height:740px;margin:0 auto;border-radius:34px;border:8px solid #26262c;box-shadow:0 24px 50px rgba(0,0,0,.8);display:none}
+.ph.on{display:block}
+.ph .in{height:100%;overflow-y:auto;padding:14px 14px 80px;scrollbar-width:none}
+.ph .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.ph .hero{height:300px;border-radius:22px;padding:18px;margin-bottom:12px}.ph .hero h2{font-size:26px}.ph .hero p{font-size:12px;margin:6px 0 12px;line-height:1.6}
+.ph .c{width:106px}.ph .wide .c{width:190px}.ph .t10 .poster{width:86px}.ph .t10 em{font-size:68px}
+.ph .btm{position:absolute;inset:auto 0 0 0;height:66px;background:#101014ee;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;justify-content:space-around;align-items:center;border-top:1px solid #ffffff14;font-size:11px;color:var(--m)}
+.ph .btm div{text-align:center;cursor:pointer;transition:color .15s}.ph .btm div.on{color:var(--o);font-weight:800}.ph .btm i{display:block;font-style:normal;font-size:19px;margin-bottom:2px}
+.ep{display:flex;gap:12px;align-items:center;background:var(--cd);border-radius:14px;padding:10px;margin-bottom:8px;font-size:12px;cursor:pointer}
+.ep .poster{width:96px;aspect-ratio:16/9;border-radius:10px;flex:none}.ep small{color:var(--m)}
+.back{font:inherit;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:50%;width:36px;height:36px;font-size:20px;cursor:pointer;display:grid;place-items:center}
+
+/* TV Layout (960×540) */
+.tv{width:960px;height:540px}
+.tv .side{position:absolute;inset:0 0 0 auto;width:72px;right:0;left:auto;background:#0e0e12;display:flex;flex-direction:column;align-items:center;gap:26px;padding-top:28px;font-size:20px;color:var(--m);z-index:5;border-left:1px solid rgba(255,255,255,.05)}
+.tv .side .on{color:var(--o)}
+.tv .hero{position:absolute;inset:0;padding:0 110px 0 40px;align-items:center;height:300px;transition:background .35s ease}
+.tv .hero h2{font-size:40px}.tv .hero p{font-size:14px;max-width:440px}
+.tv .rows{position:absolute;inset:auto 72px 14px 0;padding:0 28px}
+.tv .c{width:128px}.tv h3{font-size:15px;margin:6px 0}
+.tv .c .poster{border:3px solid transparent}
+.tv .c.f{transform:scale(1.10)}.tv .c.f .poster{border-color:var(--o);box-shadow:0 0 0 4px #ff6a0040}
+.tv .sc{overflow:visible;padding:10px 4px}
+.hint{text-align:center;color:var(--sm);font-size:12px;margin-top:12px}
+
+/* Interactive Modals (Player, OTP, Search, Subscription) */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(8px);z-index:999;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-overlay.open{display:flex}
+.modal-box{background:var(--cd);border:1px solid rgba(255,255,255,.1);border-radius:20px;max-width:680px;width:100%;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.9);position:relative}
+.modal-header{display:flex;justify-content:space-between;align-items:center;padding:18px 24px;border-bottom:1px solid rgba(255,255,255,.08)}
+.modal-header h3{margin:0;font-size:18px}
+.modal-close{background:none;border:0;color:var(--m);font-size:24px;cursor:pointer;padding:4px}
+.modal-body{padding:24px;max-height:80vh;overflow-y:auto}
+
+/* Player Screen styling */
+.player-wrap{background:#000;border-radius:12px;overflow:hidden;position:relative}
+.player-wrap video{width:100%;aspect-ratio:16/9;display:block;background:#000}
+.player-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:14px;font-size:13px}
+.player-bar select, .player-bar button{font:inherit;background:rgba(255,255,255,.08);color:#fff;border:0;padding:6px 12px;border-radius:8px;cursor:pointer}
+.player-bar select{outline:none}
+
+/* OTP modal styling */
+.otp-input{width:100%;background:#0b0b0d;border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:12px 16px;color:#fff;font:inherit;font-size:16px;margin:12px 0;outline:none;text-align:left;direction:ltr}
+.otp-input:focus{border-color:var(--o)}
+
+/* Toast message */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1f1f26;border:1px solid var(--o);color:#fff;padding:10px 20px;border-radius:12px;font-size:13px;font-weight:700;z-index:1000;display:none;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+.toast.on{display:block;animation:fade 3s forwards}
+@keyframes fade{0%{opacity:0;transform:translate(-50%,10px)}15%{opacity:1;transform:translate(-50%,0)}85%{opacity:1}100%{opacity:0;display:none}}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div>
+    <h1>نا<span>رنج</span> — طراحی جامع اپ فیلم و سریال</h1>
+    <p>پروتوتایپ هماهنگ: وب (۱۱۰۰)، اندروید (۳۶۰)، اندروید تی‌وی (۵۴۰×۹۶۰) با کنترل D-pad و پخش‌کننده</p>
+  </div>
+  <div class="seg" role="tablist">
+    <button class="on" data-t="w">وب (۱۱۰۰)</button>
+    <button data-t="p">اندروید (۳۶۰)</button>
+    <button data-t="v">اندروید تی‌وی (۹۶۰)</button>
+  </div>
+</div>
+
+<div class="stage">
+  <!-- 1. Web View -->
+  <div class="scr on" id="s-w">
+    <div class="fit" id="fw">
+      <div class="app w" id="web"></div>
+    </div>
+  </div>
+
+  <!-- 2. Android Phone View -->
+  <div class="scr" id="s-p">
+    <div class="app ph on" id="phone"></div>
+  </div>
+
+  <!-- 3. Android TV View -->
+  <div class="scr" id="s-v">
+    <div class="fit" id="ft">
+      <div class="app tv" id="tv"></div>
+    </div>
+    <p class="hint">با کلیک روی کارت‌ها یا کلیدهای جهت‌نما (← → ↑ ↓) ریموت کنترل تی‌وی را امتحان کنید (با هر فوکوس، بنر بالا تغییر می‌کند)</p>
+  </div>
+</div>
+
+<!-- Modal: Video Player -->
+<div class="modal-overlay" id="player-modal">
+  <div class="modal-box" style="max-width:800px">
+    <div class="modal-header">
+      <h3 id="player-movie-title">پخش ویدیو</h3>
+      <button class="modal-close" onclick="closePlayer()">×</button>
+    </div>
+    <div class="modal-body" style="padding:16px">
+      <div class="player-wrap">
+        <video id="html-video" controls playsinline></video>
+      </div>
+      <div class="player-bar">
+        <div>
+          <button class="btn" style="padding:6px 12px;font-size:12px" onclick="skipIntro()">⏩ رد تیتراژ (۱:۲۵)</button>
+          <button class="btn g" style="padding:6px 12px;font-size:12px" onclick="playNextEp()">قسمت بعدی ⏭</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <label style="color:var(--m);font-size:12px">کیفیت:
+            <select id="quality-select" onchange="changeQuality(this.value)">
+              <option value="1080">۱۰۸۰p (فول اچ‌دی)</option>
+              <option value="720" selected>۷۲۰p (پیش‌فرض)</option>
+              <option value="480">۴۸۰p (کم‌حجم)</option>
+            </select>
+          </label>
+          <label style="color:var(--m);font-size:12px">زیرنویس:
+            <select id="sub-select" onchange="toast('زیرنویس ' + this.value + ' تنظیم شد.')">
+              <option>فارسی هماهنگ</option>
+              <option>انگلیسی</option>
+              <option>خاموش</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: OTP Login -->
+<div class="modal-overlay" id="otp-modal">
+  <div class="modal-box" style="max-width:400px">
+    <div class="modal-header">
+      <h3>ورود به حساب نارنج</h3>
+      <button class="modal-close" onclick="closeModal('otp-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--m);font-size:13px;line-height:1.7">برای همگام‌سازی نشان‌ها، ادامه‌ی تماشا در تمام دستگاه‌ها و کسب بج‌های کاربری، شماره همراه خود را وارد کنید.</p>
+      <input type="tel" class="otp-input" id="otp-phone" placeholder="۰۹۱۲۳۴۵۶۷۸۹">
+      <button class="btn" style="width:100%;margin-top:8px" onclick="submitOtp()">دریافت کد یکبار مصرف</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Subscription -->
+<div class="modal-overlay" id="sub-modal">
+  <div class="modal-box" style="max-width:500px">
+    <div class="modal-header">
+      <h3>خرید اشتراک نارنج</h3>
+      <button class="modal-close" onclick="closeModal('sub-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--m);font-size:13px;margin-bottom:16px">دسترسی نامحدود به تمام فیلم‌ها، سریال‌ها، انیمیشن‌ها با کیفیت فول‌اچ‌دی و ترافیک نیم‌بهاء.</p>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="background:#0b0b0d;border:2px solid var(--o);border-radius:14px;padding:14px;display:flex;justify-content:space-between;align-items:center">
+          <div><b style="font-size:14px;color:#fff">اشتراک ۳ ماهه (پیشنهاد ویژه)</b><br><small style="color:var(--m)">۲۴۹٬۰۰۰ تومان</small></div>
+          <button class="btn" onclick="toast('اتصال به درگاه پرداخت شاپرک…');closeModal('sub-modal')">خرید</button>
+        </div>
+        <div style="background:#0b0b0d;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:14px;display:flex;justify-content:space-between;align-items:center">
+          <div><b style="font-size:14px;color:#fff">اشتراک ۱ ماهه</b><br><small style="color:var(--m)">۹۹٬۰۰۰ تومان</small></div>
+          <button class="btn g" onclick="toast('اتصال به درگاه پرداخت شاپرک…');closeModal('sub-modal')">خرید</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast element -->
+<div class="toast" id="app-toast"></div>
+
+<script>
+// Canonical 8 Dataset from reference film-app-ui.html
+const M = [
+  ["شب‌های سرد","درام","#ff6a00","#3b1200",8.4,"زنی که پس از ده سال به شهر کودکی‌اش برمی‌گردد و با رازی قدیمی روبه‌رو می‌شود.", "2026", true],
+  ["ردپای آبی","هیجان","#1e6bff","#06122e",7.9,"تعقیبی نفس‌گیر در بندری که هیچ‌کس در آن اسم واقعی‌اش را نمی‌گوید.", "2025", false],
+  ["باغ آینه","عاشقانه","#e0457b","#2a0716",8.1,"دو غریبه، یک باغ قدیمی و نامه‌هایی که هرگز ارسال نشدند.", "2026", false],
+  ["پایتخت ۷","کمدی","#ffb703","#3a2600",7.6,"ماجراهای تازه یک خانواده شلوغ در یک ماه پر از اتفاق.", "2026", true],
+  ["سیاره تنها","علمی‌تخیلی","#7c3aed","#0f0626",8.7,"آخرین ایستگاه فضایی سیگنالی از زمین می‌گیرد؛ سیگنالی که نباید وجود داشته باشد.", "2026", true],
+  ["کوچه رازها","معمایی","#10b981","#02261b",8.0,"کارآگاهی بازنشسته، یک پرونده بسته‌شده و یک کوچه بن‌بست.", "2025", false],
+  ["بادبان","ماجرایی","#06b6d4","#032a33",7.8,"سفری دریایی برای یافتن گنجی که شاید فقط افسانه باشد.", "2025", false],
+  ["آخرین ایستگاه","درام","#ef4444","#2b0707",8.2,"یک شب، یک قطار و تصمیمی که زندگی چند نفر را عوض می‌کند.", "2026", false]
+];
+
+const $ = s => document.querySelector(s);
+const P = (m, x='') => `<div class="poster ${x}" style="--a:${m[2]};--b:${m[3]}"><span>${m[0]}</span></div>`;
+const card = i => `<div class="c" data-i="${i}" onclick="openMovie(${i})">${P(M[i])}<small>${M[i][1]} • ★ ${M[i][4]}</small></div>`;
+const cont = i => `<div class="c" onclick="openMovie(${i})">${P(M[i],'w')}<div class="bar"><b style="width:${30+i*12}%"></b></div><small>${M[i][0]}</small></div>`;
+const tp = i => `<div class="c" onclick="openMovie(${i})"><em>${i+1}</em>${P(M[i])}</div>`;
+const row = (t, f, n=8, cls='') => `<h3>${t}</h3><div class="sc ${cls}">${[...Array(n).keys()].map(f).join('')}</div>`;
+const rot = a => a.slice(3).concat(a.slice(0,3));
+const hero = (m, btn) => `<div class="hero" style="--a:${m[2]};--b:${m[3]}"><div><span class="chip">${m[1]} • ★ ${m[4]}</span><h2>${m[0]}</h2><p>${m[5]}</p>${btn}</div></div>`;
+
+function toast(msg) {
+  const el = $('#app-toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  setTimeout(() => el.classList.remove('on'), 3000);
+}
+
+function openPlayer(idx) {
+  const m = M[idx] || M[0];
+  $('#player-movie-title').textContent = 'پخش اثر: ' + m[0];
+  const video = $('#html-video');
+  video.src = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
+  video.play().catch(()=>{});
+  $('#player-modal').classList.add('open');
+}
+
+function closePlayer() {
+  const video = $('#html-video');
+  video.pause();
+  video.src = '';
+  $('#player-modal').classList.remove('open');
+}
+
+function skipIntro() {
+  const v = $('#html-video');
+  v.currentTime += 85;
+  toast('تیتراژ اثر رد شد.');
+}
+
+function playNextEp() {
+  toast('در حال آماده‌سازی و پخش قسمت بعدی…');
+  const v = $('#html-video');
+  v.currentTime = 0;
+  v.play().catch(()=>{});
+}
+
+function changeQuality(q) {
+  toast('کیفیت پخش به ' + q + 'p تغییر یافت.');
+}
+
+function openModal(id) {
+  $('#' + id).classList.add('open');
+}
+
+function closeModal(id) {
+  $('#' + id).classList.remove('open');
+}
+
+function submitOtp() {
+  const p = $('#otp-phone').value.trim();
+  if(!/^09[0-9]{9}$/.test(p)) {
+    alert('شماره تلفن همراه معتبر وارد کنید (مثال: ۰۹۱۲۳۴۵۶۷۸۹)');
+    return;
+  }
+  closeModal('otp-modal');
+  toast('کد تأیید به شماره ' + p + ' پیامک شد.');
+}
+
+function toggleList(idx) {
+  const m = M[idx];
+  toast('«' + m[0] + '» در لیست نشان‌های شما ذخیره شد.');
+}
+
+function openMovie(idx) {
+  // If in phone view, trigger phone detail transition
+  if($('#s-p').classList.contains('on')) {
+    phoneDet(idx);
+    return;
+  }
+  openPlayer(idx);
+}
+
+/* 1. Build Web Interface */
+const webButtons = `<button class="btn" onclick="openPlayer(0)">▶ تماشا</button> <button class="btn g" onclick="toggleList(0)">+ لیست من</button>`;
+$('#web').innerHTML = `
+  <div class="nav">
+    <span class="logo">نا<i>رنج</i></span>
+    <a class="on" onclick="toast('صفحه خانه فعال است')">خانه</a>
+    <a onclick="toast('بخش فیلم‌های سینمایی')">فیلم</a>
+    <a onclick="toast('بخش سریال‌های تلویزیونی')">سریال</a>
+    <a onclick="toast('بخش انیمیشن و کارتون')">انیمیشن</a>
+    <a onclick="toast('جامعه مخاطبان نارنج')">جامعه</a>
+    <span class="sp"></span>
+    <a onclick="openModal('otp-modal')">ورود / ثبت‌نام</a>
+    <a onclick="openModal('sub-modal')">★ اشتراک</a>
+    <span class="av" onclick="openModal('otp-modal')">ن</span>
+  </div>
+  ${hero(M[0], webButtons)}
+  <div class="body">
+    ${row('ادامه تماشا', cont, 4, 'wide')}
+    <div class="t10">${row('۱۰ تای برتر امروز', tp, 8)}</div>
+    ${row('تازه‌ها', card)}
+    <h3>جامعه نارنج</h3>
+    <div class="com">
+      <div onclick="toast('۲٬۴۰۰ نظر پیرامون پایان شب‌های سرد ثبت شده است.')">
+        <b>گفتگوی داغ: پایان «شب‌های سرد»</b>۲٬۴۰۰ نظر امروز؛ شما پایان داستان را چطور دیدید؟
+      </div>
+      <div onclick="toast('نقد برتر هفته از کاربری با نشان طلایی')">
+        <b>نقد برتر هفته</b>نقدکننده سطح طلایی <span class="badge" style="background:#ffb703">★</span>
+      </div>
+      <div onclick="openModal('otp-modal')">
+        <b>بج‌های شما</b>تماشاگر <span class="badge" style="background:#cd7f32">۱</span><span class="badge" style="background:#c0c0c0">۲</span><span class="badge" style="background:#ffb703">۳</span>
+      </div>
+    </div>
+  </div>
+`;
+
+/* 2. Build Phone Interface */
+const tabs = `
+  <div class="chip" style="background:#ff6a00;color:#fff" onclick="toast('فیلتر همه')">همه</div>
+  <div class="chip" onclick="toast('فیلتر فیلم')">فیلم</div>
+  <div class="chip" onclick="toast('فیلتر سریال')">سریال</div>
+  <div class="chip" onclick="toast('فیلتر انیمیشن')">انیمیشن</div>
+  <div class="chip" onclick="toast('فیلتر کودک')">کودک</div>
+`;
+
+function phoneDet(i) {
+  const m = M[i];
+  const eps = [...Array(5).keys()].map(ep => `
+    <div class="ep" onclick="openPlayer(${i})">
+      ${P(M[(ep+2)%8],'w')}
+      <div><b>قسمت ${ep+1}</b><br><small>${44+ep*2} دقیقه • کیفیت ۱۰۸۰p</small></div>
+    </div>
+  `).join('');
+
+  $('#det').innerHTML = `
+    <div style="position:relative">
+      ${P(m).replace('poster"', 'poster" style="aspect-ratio:16/9"')}
+      <button class="back" id="bk" style="position:absolute;top:10px;right:10px;z-index:3">›</button>
+    </div>
+    <h2 style="margin:14px 0 4px;font-weight:900;color:#fff">${m[0]}</h2>
+    <span class="chip">${m[1]} • ★ ${m[4]} • ${m[7] ? '۲ فصل' : 'سینمایی'}</span>
+    <p style="color:var(--m);font-size:12px;line-height:1.9;margin:10px 0">${m[5]}</p>
+    <button class="btn" style="width:100%;margin-bottom:8px" onclick="openPlayer(${i})">▶ پخش قسمت ۱</button>
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <button class="btn g" style="flex:1" onclick="toggleList(${i})">+ لیست من</button>
+      <button class="btn g" style="flex:1" onclick="toast('لینک دانلود دریافت شد.')">⬇ دانلود</button>
+    </div>
+    <h3>قسمت‌ها</h3>
+    ${eps}
+  `;
+  $('#home').style.display = 'none';
+  $('#det').style.display = 'block';
+  $('#bk').onclick = () => {
+    $('#det').style.display = 'none';
+    $('#home').style.display = 'block';
+  };
+}
+
+$('#phone').innerHTML = `
+  <div class="in" id="home">
+    <div class="hd">
+      <span class="logo">نا<i>رنج</i></span>
+      <span style="font-size:20px;cursor:pointer" onclick="openModal('otp-modal')">⌕</span>
+    </div>
+    <div style="margin-bottom:10px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none">${tabs}</div>
+    ${hero(M[4], '<button class="btn" onclick="phoneDet(4)">▶ تماشا</button>')}
+    ${row('ادامه تماشا', cont, 4, 'wide')}
+    <div class="t10">${row('۱۰ تای برتر امروز', tp, 8)}</div>
+    ${row('پیشنهاد برای شما', card)}
+  </div>
+  <div class="in" id="det" style="display:none"></div>
+  <div class="btm">
+    <div class="on" onclick="toast('خانه')"><i>⌂</i>خانه</div>
+    <div onclick="toast('دسته‌بندی‌های موضوعی')"><i>▦</i>دسته‌ها</div>
+    <div onclick="openModal('otp-modal')"><i>⌕</i>جستجو</div>
+    <div onclick="toast('جامعه مخاطبان')"><i>☰</i>جامعه</div>
+    <div onclick="openModal('otp-modal')"><i>●</i>پروفایل</div>
+  </div>
+`;
+
+/* 3. Build Android TV Interface */
+const R = [M, rot(M)], T = ['تازه‌ها', 'پرطرفدار'];
+let fr = 0, fi = 0;
+
+$('#tv').innerHTML = `
+  <div class="side">
+    <span class="logo" style="font-size:18px">ن</span>
+    <span class="on">⌂</span>
+    <span>⌕</span>
+    <span>▦</span>
+    <span>☰</span>
+    <span>●</span>
+  </div>
+  <div id="th"></div>
+  <div class="rows">
+    ${R.map((r, k) => `
+      <h3>${T[k]}</h3>
+      <div class="sc">${r.map((m, i) => `
+        <div class="c" data-r="${k}" data-i="${i}">${P(m)}</div>
+      `).join('')}</div>
+    `).join('')}
+  </div>
+`;
+
+function tvf() {
+  document.querySelectorAll('#tv .c').forEach(e => {
+    e.classList.toggle('f', +e.dataset.r === fr && +e.dataset.i === fi);
+  });
+  const m = R[fr][fi];
+  $('#th').innerHTML = hero(m, `<button class="btn" onclick="openPlayer(${M.indexOf(m)})">▶ تماشا</button>`);
+}
+
+document.querySelectorAll('#tv .c').forEach(e => {
+  e.onclick = () => {
+    fr = +e.dataset.r;
+    fi = +e.dataset.i;
+    tvf();
+  };
+});
+
+document.addEventListener('keydown', e => {
+  if (!$('#s-v').classList.contains('on')) return;
+  const k = e.key;
+  if (k === 'ArrowLeft') fi = Math.min(7, fi + 1);
+  else if (k === 'ArrowRight') fi = Math.max(0, fi - 1);
+  else if (k === 'ArrowDown') fr = 1;
+  else if (k === 'ArrowUp') fr = 0;
+  else if (k === 'Enter') {
+    openPlayer(M.indexOf(R[fr][fi]));
+    return;
+  } else return;
+  e.preventDefault();
+  tvf();
+});
+tvf();
+
+/* Responsive View Switcher */
+function fit(id, w, h) {
+  const f = $(id), a = f.firstElementChild;
+  const s = Math.min(1, f.clientWidth / w);
+  a.style.transform = `scale(${s})`;
+  a.style.width = w + 'px';
+  f.style.height = (h || a.scrollHeight) * s + 'px';
+}
+
+function layout() {
+  fit('#fw', 1100);
+  fit('#ft', 960, 540);
+}
+
+document.querySelectorAll('.seg button').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+    ['w', 'p', 'v'].forEach(t => $('#s-' + t).classList.toggle('on', t === b.dataset.t));
+    layout();
+  };
+});
+
+addEventListener('resize', layout);
+document.fonts && document.fonts.ready.then(layout);
+layout();
+</script>
+</body>
+</html>
