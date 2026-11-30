@@ -1,7 +1,7 @@
 name: Filmcase Pages preview
 on:
   push:
-    branches: [main, feat/narenj-platforms]
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '17 */6 * * *'
