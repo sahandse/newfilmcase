@@ -278,7 +278,10 @@ async function home(gen) {
   const prefs=read("filmcase-preferences",{}).home||{};
   const favorites=await Promise.all(read("filmcase-saved",[]).filter(Number.isInteger).slice(-20).reverse().map(id=>api("title",null,{id}).catch(()=>null)));
   if(gen!==generation)return;
-  const genres=(f.genre||[]).slice(0,12);
+  const defaultFaGenres = ["اکشن","درام","کمدی","جنایی","هیجان انگیز","علمی و تخیلی","انیمیشن","ترسناک","عاشقانه","ماجراجویی","فانتزی","مستند"];
+  const rawGenres = (f.genre||[]);
+  const faGenres = rawGenres.filter(g => /[\u0600-\u06FF]/.test(g));
+  const genres = (faGenres.length ? faGenres : (rawGenres.length ? rawGenres : defaultFaGenres)).slice(0, 14);
   const genreRails=genres.slice(0,3).map(genre=>({genre,items:d.latest.filter(t=>String(t.genre||"").split(",").map(x=>x.trim()).includes(genre))})).filter(row=>row.items.length>=4);
   root.innerHTML=(d.latest.length?hero(d.latest[0]):empty("هنوز اثری اضافه نشده","فیلم‌ها و سریال‌ها پس از انتشار در اینجا نمایش داده می‌شوند."))+
     (genres.length?'<nav class="genre-shortcuts" aria-label="ژانرها">'+genres.map(g=>'<a href="#movies?genre='+encodeURIComponent(g)+'">'+esc(g)+'</a>').join("")+'</nav>':'')+
