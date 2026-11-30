@@ -2089,3 +2089,62 @@ body.light .catalog-filters {
 .feature-slider:hover .cinema-backdrop {
   transform: scale(1.04) !important;
 }
+
+/* ==========================================================================
+   Typography, Cover Cards (2:3), Glass Badges & Movies/Series Grid Polish
+   ========================================================================== */
+
+/* 1. Vazirmatn Persian Digits (ss01) & Crisp Typography */
+body {
+  font-feature-settings: "ss01" !important;
+  -webkit-font-smoothing: antialiased !important;
+  -moz-osx-font-smoothing: grayscale !important;
+}
+[dir="ltr"],
+.original-title {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  letter-spacing: 0.02em !important;
+}
+.detail-story p,
+.cinema-hero p {
+  line-height: 1.85 !important;
+}
+
+/* 2. Cover Cards: 2:3 Aspect Ratio, Glass Badges & Clean Title */
+.poster-card .poster-wrap,
+.poster-card > a > img,
+.poster-card .poster-box img {
+  aspect-ratio: 2 / 3 !important;
+  object-fit: cover !important;
+  width: 100% !important;
+}
+.poster-card .badge,
+.poster-card .poster-badges span {
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  background: rgba(9, 9, 11, 0.72) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+.poster-card h3,
+.poster-card .card-title {
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  font-weight: 700 !important;
+  font-size: 0.92rem !important;
+}
+
+/* 3. Responsive Movies & Series Archive Grid */
+.catalog-grid,
+.poster-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)) !important;
+  gap: 18px !important;
+}
+@media (max-width: 640px) {
+  .catalog-grid,
+  .poster-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 10px !important;
+  }
+}
