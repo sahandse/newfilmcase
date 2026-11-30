@@ -66,10 +66,10 @@ $c=new Filmcase\\Catalog($db);$c->upsert(['id'=>'http-unit-only','name'=>'HTTP u
         assert call('admin/update-title', {'id': 1, 'title_fa': 'عنوان وب و پنل', 'plot_fa': 'خلاصه مشترک'}, csrf)[0] == 200
         assert call('title&id=1')[1]['title_fa'] == 'عنوان وب و پنل'
         assert call('admin/title&id=1')[1]['plot_fa'] == call('title&id=1')[1]['plot_fa']
-        status, _ = call('admin/media', {'title_id': 1, 'code': '3086132-11-720', 'stream_url': 'https://example.test/video.mp4'}, csrf)
+        status, _ = call('admin/media', {'title_id': 1, 'code': '3086132-11-720', 'stream_url': 'https://filmcase.upera.tv/3086132-11-720.mp4'}, csrf)
         assert status == 200
         assert len(call('title&id=1')[1]['groups']['subtitled']) == 1
-        call('admin/media', {'title_id': 1, 'code': '3087506-0-720', 'access_mode': 'paid', 'purchase_url': 'https://example.test/buy', 'stream_url': 'https://example.test/secret.mp4'}, csrf)
+        call('admin/media', {'title_id': 1, 'code': '3087506-0-720', 'access_mode': 'paid', 'purchase_url': 'https://example.test/buy', 'stream_url': 'https://filmcase.upera.tv/3087506-0-720.mp4'}, csrf)
         assert call('title&id=1')[1]['groups']['dubbed'][0]['stream_url'] is None
         assert call('home')[1]['latest'][0]['id'] == 1
         assert call('catalog&language=subtitled')[1]['total'] == 1
