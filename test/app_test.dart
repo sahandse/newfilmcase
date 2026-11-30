@@ -68,6 +68,7 @@ void main() {
     await tester.tap(find.byType(PosterCard));
     await tester.pumpAndSettle();
     expect(find.byType(DetailsScreen),findsOneWidget);
+    await tester.scrollUntilVisible(find.text('لیست من'),250,scrollable:find.descendant(of:find.byType(DetailsScreen),matching:find.byType(Scrollable)).first);
     await tester.tap(find.text('لیست من'));
     await tester.pumpAndSettle();
     final prefs = await SharedPreferences.getInstance();

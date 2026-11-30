@@ -18,7 +18,7 @@ class _AdminScreenState extends State<AdminScreen> {
   EditorialStore get editorial => widget.store.editorial;
   @override
   void initState() {super.initState();pending = editorial.fetch(section,admin: true);}
-  void reload() => setState(() => pending = editorial.fetch(section,admin: true));
+  void reload() => setState(() {pending = editorial.fetch(section,admin: true);});
   Future<void> edit([CinemaEntry? entry]) async {
     final saved = await Navigator.push<bool>(context,MaterialPageRoute<bool>(builder: (_) => EditorialEditor(store: editorial,kind: section,entry: entry)));
     if(saved == true && mounted) reload();
