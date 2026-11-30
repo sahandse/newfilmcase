@@ -2148,3 +2148,60 @@ body {
     gap: 10px !important;
   }
 }
+
+/* ==========================================================================
+   Ultra-Minimal Header Declutter & Ambient Cinema Polish
+   ========================================================================== */
+
+/* Declutter Topbar: hide redundant inline search box & secondary brand subtitle */
+.topbar #global-search,
+.topbar .brand small {
+  display: none !important;
+}
+.topbar {
+  padding-inline: 5% !important;
+  height: 64px !important;
+}
+.desktop-nav {
+  gap: 20px !important;
+}
+.desktop-nav a {
+  font-size: 0.88rem !important;
+  font-weight: 500 !important;
+  opacity: 0.82 !important;
+  transition: opacity 0.2s ease, color 0.2s ease !important;
+}
+.desktop-nav a:hover,
+.desktop-nav a.active {
+  opacity: 1 !important;
+  color: #f59e0b !important;
+}
+
+/* Subtle Ambient Cinema Glow (removes flat/lifeless feel) */
+body:not(.light) {
+  background: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(245, 158, 11, 0.06), transparent 60%), #09090b !important;
+}
+
+/* Crisp Minimal Section Headers */
+.section-head h2 {
+  border-inline-start: 3px solid #f59e0b !important;
+  padding-inline-start: 10px !important;
+  font-size: 1.12rem !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.01em !important;
+}
+
+/* Compact Minimal Cinema Hub Nav */
+.cinema-hub-nav {
+  gap: 10px !important;
+  margin: 12px 5% 24px !important;
+}
+.cinema-hub-nav a {
+  padding: 10px 14px !important;
+  border-radius: 12px !important;
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+.cinema-hub-nav a small {
+  display: none !important;
+}
