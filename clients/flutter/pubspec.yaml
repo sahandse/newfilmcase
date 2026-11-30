@@ -29,6 +29,14 @@ flutter:
     - assets/data/
 
   fonts:
+    - family: IRANSans
+      fonts:
+        - asset: assets/fonts/Vazirmatn.ttf
+          weight: 400
+        - asset: assets/fonts/Vazirmatn.ttf
+          weight: 600
+        - asset: assets/fonts/Vazirmatn.ttf
+          weight: 800
     - family: Vazirmatn
       fonts:
         - asset: assets/fonts/Vazirmatn.ttf

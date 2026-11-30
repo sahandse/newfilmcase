@@ -2205,3 +2205,34 @@ body:not(.light) {
 .cinema-hub-nav a small {
   display: none !important;
 }
+
+/* ==========================================================================
+   IRANSans Font (Web & Admin) + Ultra-Clean Home Top Area
+   ========================================================================== */
+@import url('https://cdn.fontcdn.ir/Font/Persian/IRANSans/IRANSans.css');
+
+html, body, button, input, select, textarea {
+  font-family: "IRANSans", "IRANSansX", "Vazirmatn", system-ui, -apple-system, sans-serif !important;
+}
+
+/* Declutter Home Top Area: hide duplicate hub boxes (already in topbar) & keep genres single-row */
+body[data-page="home"]:not(.is-admin) .cinema-hub-nav {
+  display: none !important;
+}
+body[data-page="home"]:not(.is-admin) .genre-shortcuts {
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+  padding: 6px 5% 14px !important;
+  margin: 0 !important;
+  gap: 8px !important;
+}
+body[data-page="home"]:not(.is-admin) .genre-shortcuts::-webkit-scrollbar {
+  display: none !important;
+}
+body[data-page="home"]:not(.is-admin) .genre-shortcuts a {
+  flex: 0 0 auto !important;
+  padding: 6px 14px !important;
+  font-size: 0.82rem !important;
+  border-radius: 999px !important;
+}

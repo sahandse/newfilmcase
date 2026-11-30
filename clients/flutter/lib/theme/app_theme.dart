@@ -18,7 +18,7 @@ class AppTheme {
   static const Color badgeSubtitled = Color(0xFF3B82F6);
   static const Color badgeGlass = Color(0x2AFFFFFF);
 
-  static const String fontFamily = 'Vazirmatn';
+  static const String fontFamily = 'IRANSans';
 
   static ThemeData get darkTheme {
     return ThemeData(
