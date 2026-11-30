@@ -286,6 +286,7 @@ async function home(gen) {
       <a href="#boxoffice">${icon("chart")}<strong>باکس آفیس جهانی</strong><small>جدول پرفروش‌ترین‌های هفته گیشه</small></a>
       <a href="#calendar">${icon("calendar")}<strong>تقویم تاریخ انتشار</strong><small>زمان‌بندی اکران فیلم‌ها و سریال‌ها</small></a>
       <a href="#news">${icon("newspaper")}<strong>اخبار سینما و سریال</strong><small>رویدادها و گزارش‌های معتبر سینمایی</small></a>
+      <a href="https://github.com/sahandse/newfilmcase/releases" target="_blank" rel="noopener noreferrer">${icon("series")}<strong>دانلود اپلیکیشن اندروید</strong><small>دریافت مستقیم فایل APK از گیت‌هاب</small></a>
     </nav>`+
     (prefs.continueWatching!==false?section("ادامه تماشا",resumed,"#library?tab=continue","resume-shelf"):"")+
     (prefs.myList!==false?section("لیست من",favorites.filter(Boolean),"#library"):"")+
@@ -312,6 +313,20 @@ async function home(gen) {
       slider.querySelectorAll("[data-feature]").forEach(button=>button.onclick=()=>{index=Number(button.dataset.feature);show();});
       bindSave(slider);
     };show();
+    let autoTimer = setInterval(() => {
+      if (document.hidden) return;
+      index = (index + 1) % featured.length;
+      show();
+    }, 6000);
+    slider.addEventListener("mouseenter", () => clearInterval(autoTimer));
+    slider.addEventListener("mouseleave", () => {
+      clearInterval(autoTimer);
+      autoTimer = setInterval(() => {
+        if (document.hidden) return;
+        index = (index + 1) % featured.length;
+        show();
+      }, 6000);
+    });
   }
   bindSave();
 }
@@ -563,7 +578,34 @@ function detailSections(t) {
     </section>
   `;
 
-  return '<div class="detail-grid"><div class="detail-main">'+storyPanel+specsPanel+trailerPanel+(t.kind==="series"?episodes(t):mediaGroups(t))+cast(t)+userRatingPanel+omdbSections(t)+(Object.keys(t.omdb||{}).length?'<section class="panel"><details class="full-details"><summary>اطلاعات کامل اثر '+icon("down")+'</summary>'+metadata(t.omdb)+'</details></section>':"")+commentsSection(t)+'</div></div>';
+  const sidebarQuickCard = `
+    <section class="panel sidebar-quick-card">
+      <div class="sidebar-poster-wrap">
+        ${poster(t, true)}
+      </div>
+      <div class="sidebar-quick-info">
+        <h3 class="sidebar-title" dir="auto">${esc(titleName(t))}</h3>
+        <div class="sidebar-meta-pills">
+          ${badge(t.kind === "series" ? "سریال تلویزیونی" : "فیلم سینمایی", "glass")}
+          ${t.year ? `<span class="pill-year">${esc(t.year)}</span>` : ""}
+          ${t.rating ? `<span class="pill-rating">${icon("star")}${esc(t.rating)}</span>` : ""}
+        </div>
+      </div>
+      <div class="sidebar-quick-actions">
+        <a class="primary full-width" href="#${t.kind === "series" ? "episodes" : "versions"}" data-scroll="${t.kind === "series" ? "episodes" : "versions"}">${icon("play")}<span>${t.kind === "series" ? "انتخاب قسمت و تماشا" : "پخش و دانلود مستقیم"}</span></a>
+        <div class="sidebar-dual-buttons">
+          <button type="button" class="quiet hero-save" data-save="${t.id}" aria-label="نشان کردن">${icon("bookmark")}<span>نشان کردن</span></button>
+          <button type="button" class="quiet" data-share="${t.id}" aria-label="اشتراک‌گذاری">${icon("link")}<span>اشتراک</span></button>
+        </div>
+      </div>
+    </section>
+  `;
+
+  const fullDetails = Object.keys(t.omdb || {}).length
+    ? `<section class="panel"><details class="full-details"><summary>اطلاعات کامل اثر ${icon("down")}</summary>${metadata(t.omdb)}</details></section>`
+    : "";
+
+  return `<div class="detail-grid"><div class="detail-main-col">${storyPanel}${specsPanel}${t.kind === "series" ? episodes(t) : mediaGroups(t)}${cast(t)}${commentsSection(t)}</div><aside class="detail-sidebar-col">${trailerPanel}${sidebarQuickCard}${userRatingPanel}${omdbSections(t)}${fullDetails}</aside></div>`;
 }
 async function detail(id, gen) {
   const t = await api("title", null, { id });

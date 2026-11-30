@@ -1,0 +1,72 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build & Release Filmcase APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java Development Kit (JDK 17)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Prepare Flutter Android Project
+        run: |
+          cd clients/flutter
+          flutter create . --org com.filmcase --project-name filmcase_app
+          flutter pub get
+
+      - name: Build Android Release APK
+        run: |
+          cd clients/flutter
+          flutter build apk --release
+
+      - name: Copy & Rename APK
+        run: |
+          mkdir -p build-output
+          cp clients/flutter/build/app/outputs/flutter-apk/app-release.apk build-output/filmcase.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: filmcase-android-apk
+          path: build-output/filmcase.apk
+
+      - name: Create or Update GitHub Release
+        uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main'
+        with:
+          tag_name: v1.0.0-apk
+          name: "Filmcase Android App v1.0.0"
+          body: |
+            ## اپلیکیشن اندروید فیلم کیس (Filmcase)
+            - تجربه تماشای آنلاین فیلم و سریال با طراحی مینیمال و شیک الهام گرفته از فیلیمو
+            - سرعت بالا، فونت وزیرمتن، کاملاً ریسپانسیو و متصل به API فیلم کیس
+            
+            ### دانلود مستقیم APK:
+            روی لینک زیر یا فایل **filmcase.apk** در بخش Assets پایین کلیک کنید تا فایل روی گوشی شما دانلود و نصب شود:
+            [دانلود مستقیم filmcase.apk](https://github.com/sahandse/newfilmcase/releases/download/v1.0.0-apk/filmcase.apk)
+          files: build-output/filmcase.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
