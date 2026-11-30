@@ -16,3 +16,14 @@ android/key.properties
 .flutter-plugins*
 server/.env
 server/vendor/
+preview/node_modules/
+preview/dist/
+graphify-out/cache/
+graphify-out/graph.html
+graphify-out/manifest.json
+graphify-out/extraction.json
+graphify-out/labels.json
+graphify-out/sections.json
+graphify-out/.ast-cache/
+__pycache__/
+*.pyc

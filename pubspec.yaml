@@ -1,5 +1,5 @@
-name: narenj
-description: رابط فارسی نارنج
+name: filmcase
+description: رابط فارسی فیلم کیس
 publish_to: none
 version: 0.1.0+1
 environment:
@@ -15,12 +15,15 @@ dependencies:
   flutter_secure_storage: ^9.2.4
   url_launcher: ^6.3.1
   qr_flutter: ^4.1.0
+  shamsi_date: ^1.0.2
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
 flutter:
   uses-material-design: true
+  assets:
+    - assets/cinema/feed.json
   fonts:
     - family: Vazirmatn
       fonts:

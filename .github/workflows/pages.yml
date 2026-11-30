@@ -1,0 +1,76 @@
+name: Filmcase Pages preview
+on:
+  push:
+    branches: [main, feat/narenj-platforms]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: filmcase-pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r tools/requirements.txt
+      - name: Test source parsers
+        run: python -m unittest discover -s tools/tests
+      - uses: actions/cache@v4
+        with:
+          path: data/translations.json
+          key: filmcase-translations-${{ github.run_id }}
+          restore-keys: filmcase-translations-
+      - name: Refresh attributed cinema feed
+        run: python tools/collect_cinema.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: preview/package-lock.json
+      - run: npm ci --prefix preview
+      - run: npm test --prefix preview
+      - name: Build website and admin
+        run: npm run build --prefix preview
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - run: bash scripts/bootstrap.sh
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test --update-goldens --dart-define=TEST_MODE=true
+      - name: Build Android interface for browser testing
+        run: |
+          flutter build web --release --base-href /newfilmcase/app/ --dart-define=CINEMA_FEED_URL=https://sahandse.github.io/newfilmcase/data/cinema.json
+          mkdir -p preview/dist/app
+          cp -a build/web/. preview/dist/app/
+          touch preview/dist/.nojekyll
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: preview/dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: filmcase-layout-checks
+          path: test/goldens
+          if-no-files-found: warn
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish testing preview
+        id: deployment
+        uses: actions/deploy-pages@v4

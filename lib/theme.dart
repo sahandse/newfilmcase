@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-abstract final class NarenjTheme {
+abstract final class FilmcaseTheme {
   static const background = Color(0xFF0B0B0D);
   static const card = Color(0xFF18181C);
   static const orange = Color(0xFFFF6A00);

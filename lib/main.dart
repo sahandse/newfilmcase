@@ -13,23 +13,24 @@ import 'admin.dart';
 import 'cinema_screens.dart';
 import 'editorial.dart';
 
-void main(List<String> args) => runApp(NarenjApp(tv: const bool.fromEnvironment('TV') || args.contains('--tv')));
-class NarenjApp extends StatefulWidget {
-  final NarenjStore? store;
+void main(List<String> args) => runApp(FilmcaseApp(tv: const bool.fromEnvironment('TV') || args.contains('--tv')));
+class FilmcaseApp extends StatefulWidget {
+  final FilmcaseStore? store;
   final bool tv;
-  const NarenjApp({super.key,this.store,this.tv = const bool.fromEnvironment('TV')});
+  const FilmcaseApp({super.key,this.store,this.tv = const bool.fromEnvironment('TV')});
   @override
-  State<NarenjApp> createState() => _NarenjAppState();
+  State<FilmcaseApp> createState() => _FilmcaseAppState();
 }
-class _NarenjAppState extends State<NarenjApp> {
-  late final store = widget.store ?? NarenjStore();
+class _FilmcaseAppState extends State<FilmcaseApp> {
+  late final store = widget.store ?? FilmcaseStore();
   @override
   void initState() {super.initState();store.load();}
   @override
   void dispose() {if(widget.store == null) store.dispose();super.dispose();}
   @override
   Widget build(BuildContext context) => MaterialApp(debugShowCheckedModeBanner: false,
-    title: Fa.brand,theme: NarenjTheme.data,locale: const Locale('fa'),
+    builder: (context,child) => Uri.base.queryParameters['preview']=='android' ? Center(child: SizedBox(width: 420,child: child)) : child!,
+    title: Fa.brand,theme: FilmcaseTheme.data,locale: const Locale('fa'),
     supportedLocales: const [Locale('fa')],localizationsDelegates: GlobalMaterialLocalizations.delegates,
     shortcuts: {...WidgetsApp.defaultShortcuts,const SingleActivator(LogicalKeyboardKey.select): const ActivateIntent()},
     home: ListenableBuilder(listenable: store,builder: (context,_) {
@@ -44,7 +45,7 @@ class _NarenjAppState extends State<NarenjApp> {
     }));
 }
 class Home extends StatefulWidget {
-  final NarenjStore store;
+  final FilmcaseStore store;
   const Home({super.key,required this.store});
   @override
   State<Home> createState() => _HomeState();
@@ -57,7 +58,7 @@ class _HomeState extends State<Home> {
   void cinema(String section) => Navigator.push(context,MaterialPageRoute<void>(builder: (_) => CinemaHub(store: widget.store.editorial,initial: section)));
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
-    final mobile = constraints.maxWidth < 700;
+    final mobile = constraints.maxWidth < 850;
     final catalog = widget.store.catalog.where((m) => filter == Fa.all || m.type == filter).toList();
     final hero = catalog.isEmpty ? widget.store.catalog.first : catalog.first;
     return Scaffold(extendBody: true,
@@ -87,7 +88,7 @@ class _HomeState extends State<Home> {
             ]),
             Padding(padding: EdgeInsets.symmetric(horizontal: mobile ? 14 : 36),child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
               const SizedBox(height: 12),Wrap(spacing: 8,runSpacing: 8,children: CinemaSection.names.entries.map((e) => ActionChip(label: Text(e.value),avatar: Icon(iconFor(e.key),size: 16),onPressed: () => cinema(e.key))).toList()),
-              const SizedBox(height: 8),const Text(Fa.mockNotice,style: TextStyle(fontSize: 10,color: NarenjTheme.muted)),
+              const SizedBox(height: 8),const Text(Fa.mockNotice,style: TextStyle(fontSize: 10,color: FilmcaseTheme.muted)),
               SectionRow(title: Fa.continuing,height: mobile ? 176 : 208,width: mobile ? 190 : 260,
                 children: widget.store.catalog.take(4).indexed.map((e) => WideCard(movie: e.$2,progress: .3+e.$1*.08,onTap: () => details(e.$2))).toList()),
               SectionRow(title: Fa.top,height: mobile ? 210 : 220,width: mobile ? 124 : 144,
@@ -95,10 +96,10 @@ class _HomeState extends State<Home> {
               SectionRow(title: Fa.latest,height: mobile ? 210 : 280,width: mobile ? 106 : 150,
                 children: catalog.map((m) => Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
                   PosterCard(movie: m,onTap: () => details(m)),const SizedBox(height: 6),
-                  Text('${m.genre} • ★ ${Fa.number(m.rating)}',style: const TextStyle(fontSize: 11,color: NarenjTheme.muted)),
+                  Text('${m.genre} • ★ ${Fa.number(m.rating)}',style: const TextStyle(fontSize: 11,color: FilmcaseTheme.muted)),
                 ])).toList()),
               if(catalog.isEmpty) const Text('اثری در این دسته پیدا نشد.'),
-              const SizedBox(height: 18),const Text('جامعه نارنج',style: TextStyle(fontSize: 16,fontWeight: FontWeight.w900)),
+              const SizedBox(height: 18),const Text('جامعه فیلم کیس',style: TextStyle(fontSize: 16,fontWeight: FontWeight.w900)),
               CommunityCards(onOpen: () => navigate(3)),
             ])),
           ]) : FeatureBody(tab: tab,store: widget.store,onMovie: details)),
@@ -111,15 +112,15 @@ class _HomeState extends State<Home> {
       const Brand(),
       for(final item in [Fa.home,Fa.movie,Fa.series,Fa.animation,Fa.community]) TextButton(
         style: TextButton.styleFrom(backgroundColor: Colors.transparent,padding: const EdgeInsets.symmetric(horizontal: 6),
-          foregroundColor: (item == Fa.home && tab == 0 && filter == Fa.all) || item == filter ? NarenjTheme.orange : NarenjTheme.text),
+          foregroundColor: (item == Fa.home && tab == 0 && filter == Fa.all) || item == filter ? FilmcaseTheme.orange : FilmcaseTheme.text),
         onPressed: () => setState(() {if(item == Fa.community) {tab = 3;} else {tab = 0;filter = item == Fa.home ? Fa.all : item;}}),child: Text(item)),
       const Spacer(),PopupMenuButton<String>(tooltip: 'دنیای سینما',onSelected: cinema,itemBuilder: (_) => CinemaSection.names.entries.map((e) => PopupMenuItem(value: e.key,child: Text(e.value))).toList(),icon: const Icon(Icons.movie_outlined)),IconButton(tooltip: Fa.search,onPressed: () => navigate(2),icon: const Icon(Icons.search)),
       IconButton(tooltip: Fa.profile,onPressed: () => navigate(4),icon: const CircleAvatar(radius: 17,
-        backgroundColor: NarenjTheme.orange,child: Icon(Icons.person,color: Colors.white,size: 20))),
+        backgroundColor: FilmcaseTheme.orange,child: Icon(Icons.person,color: Colors.white,size: 20))),
     ]));
 }
 class TvHome extends StatefulWidget {
-  final NarenjStore store;
+  final FilmcaseStore store;
   const TvHome({super.key,required this.store});
   @override
   State<TvHome> createState() => _TvHomeState();
@@ -130,7 +131,7 @@ class _TvHomeState extends State<TvHome> {
   Widget build(BuildContext context) => Scaffold(body: SafeArea(child: Padding(padding: const EdgeInsets.all(20),
     child: Row(children: [
       SizedBox(width: 72,child: Column(children: [
-        const Brand(),const SizedBox(height: 12),
+        const Tooltip(message: Fa.brand,child: Icon(Icons.movie_filter,color: FilmcaseTheme.orange,size: 28)),const SizedBox(height: 12),
         IconButton(tooltip: 'دنیای سینما',onPressed: () => Navigator.push(context,MaterialPageRoute<void>(builder: (_) => CinemaHub(store: widget.store.editorial,tv: true))),icon: const Icon(Icons.movie_outlined)),
         const SizedBox(height: 12),
         for(final item in [(Icons.home,Fa.home),(Icons.search,Fa.search),(Icons.grid_view,Fa.categories),

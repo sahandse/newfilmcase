@@ -7,7 +7,7 @@ import 'fa.dart';
 import 'player.dart';
 import 'auth_screens.dart';
 
-void openDetails(BuildContext context,Movie movie,NarenjStore store) => Navigator.of(context).push(
+void openDetails(BuildContext context,Movie movie,FilmcaseStore store) => Navigator.of(context).push(
   MaterialPageRoute<void>(builder: (_) => DetailsScreen(movie: movie,store: store)));
 void openPlayer(BuildContext context,Movie movie,{int episode = 0}) {
   final episodes = movie.episodes;
@@ -24,7 +24,7 @@ void openPlayer(BuildContext context,Movie movie,{int episode = 0}) {
 }
 class DetailsScreen extends StatelessWidget {
   final Movie movie;
-  final NarenjStore store;
+  final FilmcaseStore store;
   const DetailsScreen({super.key,required this.movie,required this.store});
   @override
   Widget build(BuildContext context) => Scaffold(body: SafeArea(child: Center(child: ConstrainedBox(
@@ -36,7 +36,7 @@ class DetailsScreen extends StatelessWidget {
       const SizedBox(height: 14),Text(movie.title,style: const TextStyle(fontSize: 28,fontWeight: FontWeight.w900)),
       Wrap(spacing: 6,children: [Chip(label: Text(movie.genre)),Chip(label: Text('★ ${Fa.number(movie.rating)}')),
         Chip(label: Text('${Fa.number(movie.year)} • ${movie.type}'))]),
-      Padding(padding: const EdgeInsets.symmetric(vertical: 12),child: Text(movie.synopsis,style: const TextStyle(color: NarenjTheme.muted,height: 1.9))),
+      Padding(padding: const EdgeInsets.symmetric(vertical: 12),child: Text(movie.synopsis,style: const TextStyle(color: FilmcaseTheme.muted,height: 1.9))),
       FilledButton.icon(onPressed: () => openPlayer(context,movie),icon: const Icon(Icons.play_arrow),
         label: Text(movie.episodes.isEmpty ? 'پخش فیلم' : 'پخش قسمت ۱')),
       const SizedBox(height: 8),ListenableBuilder(listenable: store,builder: (_,child) => Row(spacing: 8,children: [
@@ -48,21 +48,21 @@ class DetailsScreen extends StatelessWidget {
       if(movie.episodes.isNotEmpty) ...[
         const Padding(padding: EdgeInsets.symmetric(vertical: 18),child: Text('قسمت‌ها • فصل ۱',style: TextStyle(fontSize: 18,fontWeight: FontWeight.w900))),
         for(final entry in movie.episodes.indexed) Padding(padding: const EdgeInsets.only(bottom: 8),child: FocusCard(
-          onTap: () => openPlayer(context,movie,episode: entry.$1),child: Container(color: NarenjTheme.card,padding: const EdgeInsets.all(8),
+          onTap: () => openPlayer(context,movie,episode: entry.$1),child: Container(color: FilmcaseTheme.card,padding: const EdgeInsets.all(8),
             child: Row(spacing: 10,children: [SizedBox(width: 92,child: PosterArt(movie: movie,ratio: 16/9,showTitle: false)),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
                 Text('قسمت ${Fa.number(entry.$2.number)} • ${entry.$2.title}',style: const TextStyle(fontSize: 12,fontWeight: FontWeight.w800)),
-                Text('${Fa.number(entry.$2.minutes)} دقیقه',style: const TextStyle(color: NarenjTheme.muted,fontSize: 11)),
+                Text('${Fa.number(entry.$2.minutes)} دقیقه',style: const TextStyle(color: FilmcaseTheme.muted,fontSize: 11)),
               ])),const Icon(Icons.play_circle_outline),
             ])))),
       ],
-      const SizedBox(height: 16),const Text(Fa.mockNotice,style: TextStyle(fontSize: 11,color: NarenjTheme.muted)),
+      const SizedBox(height: 16),const Text(Fa.mockNotice,style: TextStyle(fontSize: 11,color: FilmcaseTheme.muted)),
     ])))));
 }
 class FeatureBody extends StatelessWidget {
   final int tab;
   final bool tv;
-  final NarenjStore store;
+  final FilmcaseStore store;
   final ValueChanged<Movie> onMovie;
   const FeatureBody({super.key,required this.tab,required this.store,required this.onMovie,this.tv = false});
   @override
@@ -76,13 +76,13 @@ class FeatureBody extends StatelessWidget {
           appBar: AppBar(title: Text(m.genre)),body: MovieGrid(movies: store.catalog.where((v) => v.genre == m.genre).toList(),onMovie: onMovie))))))).toList())),
     ]);
     if(tab == 3) return ListView(padding: const EdgeInsets.fromLTRB(20,20,20,110),children: [
-      const PageTitle('جامعه نارنج','جایی برای حرف زدن دربارهٔ داستان‌ها'),
+      const PageTitle('جامعه فیلم کیس','جایی برای حرف زدن دربارهٔ داستان‌ها'),
       CommunityCards(onOpen: () => Navigator.push(context,MaterialPageRoute<void>(builder: (_) => const DiscussionScreen()))),
       const SizedBox(height: 12),const InfoCard('این هفته چه دیدی؟','بخش جامعه در این نسخه با محتوای نمونه نمایش داده می‌شود.'),
     ]);
     return ListenableBuilder(listenable: store,builder: (_,child) => ListView(padding: const EdgeInsets.fromLTRB(20,20,20,110),children: [
       const PageTitle(Fa.profile,'دنیای تماشای شما'),
-      const Center(child: CircleAvatar(radius: 36,backgroundColor: NarenjTheme.orange,child: Icon(Icons.person,size: 40,color: Colors.white))),
+      const Center(child: CircleAvatar(radius: 36,backgroundColor: FilmcaseTheme.orange,child: Icon(Icons.person,size: 40,color: Colors.white))),
       const SizedBox(height: 12),Center(child: Text(store.auth.user?.name ?? 'مهمان',style: const TextStyle(fontSize: 22,fontWeight: FontWeight.w900))),
       const SizedBox(height: 16),
       FilledButton(onPressed: () {
@@ -90,14 +90,14 @@ class FeatureBody extends StatelessWidget {
         Navigator.push(context,MaterialPageRoute<void>(builder: (_) => LoginScreen(auth: store.auth,tv: tv)));
       },child: Text(store.auth.user == null ? 'ورود به حساب' : 'خروج از حساب')),
       const SizedBox(height: 16),const BadgeShelf(),
-      ListTile(title: const Text('اشتراک نارنج'),leading: const Icon(Icons.workspace_premium),trailing: const Icon(Icons.chevron_left),
+      ListTile(title: const Text('اشتراک فیلم کیس'),leading: const Icon(Icons.workspace_premium),trailing: const Icon(Icons.chevron_left),
         onTap: () => Navigator.push(context,MaterialPageRoute<void>(builder: (_) => const SubscriptionScreen()))),
       const SizedBox(height: 12),const Text(Fa.myList,style: TextStyle(fontSize: 18,fontWeight: FontWeight.w900)),
       if(store.saved.isEmpty) const Padding(padding: EdgeInsets.all(20),child: Text('هنوز اثری به لیست خود اضافه نکرده‌اید.')),
       for(final m in store.catalog.where((m) => store.saved.contains(m.id))) ListTile(title: Text(m.title),subtitle: Text(m.genre),
-        leading: const Icon(Icons.bookmark,color: NarenjTheme.orange),onTap: () => onMovie(m),
+        leading: const Icon(Icons.bookmark,color: FilmcaseTheme.orange),onTap: () => onMovie(m),
         trailing: IconButton(tooltip: 'حذف از لیست',onPressed: () => store.toggle(m),icon: const Icon(Icons.close))),
-      const SizedBox(height: 16),const Text(Fa.mockNotice,style: TextStyle(fontSize: 11,color: NarenjTheme.muted)),
+      const SizedBox(height: 16),const Text(Fa.mockNotice,style: TextStyle(fontSize: 11,color: FilmcaseTheme.muted)),
     ]));
   }
 }
@@ -107,7 +107,7 @@ class PageTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(padding: const EdgeInsets.only(bottom: 24),child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
     Text(title,style: const TextStyle(fontSize: 28,fontWeight: FontWeight.w900)),const SizedBox(height: 6),
-    Text(subtitle,style: const TextStyle(color: NarenjTheme.muted)),
+    Text(subtitle,style: const TextStyle(color: FilmcaseTheme.muted)),
   ]));
 }
 class MovieGrid extends StatelessWidget {
@@ -121,7 +121,7 @@ class MovieGrid extends StatelessWidget {
       itemCount: movies.length,itemBuilder: (_,i) => PosterCard(movie: movies[i],onTap: () => onMovie(movies[i])));
 }
 class SearchScreen extends StatefulWidget {
-  final NarenjStore store;
+  final FilmcaseStore store;
   final ValueChanged<Movie> onMovie;
   const SearchScreen({super.key,required this.store,required this.onMovie});
   @override
@@ -148,7 +148,7 @@ class _SearchScreenState extends State<SearchScreen> {
           onChanged: (v) => setState(() => genre = v!)),
         FilterChip(label: const Text('امتیاز ۸ به بالا'),selected: rating == 8,onSelected: (v) => setState(() => rating = v ? 8 : 0)),
         FilterChip(label: const Text('جدیدترین'),selected: newest,onSelected: (v) => setState(() => newest = v)),
-        Text('${Fa.number(result.length)} نتیجه',style: const TextStyle(color: NarenjTheme.muted,fontSize: 12)),
+        Text('${Fa.number(result.length)} نتیجه',style: const TextStyle(color: FilmcaseTheme.muted,fontSize: 12)),
       ])),
       Expanded(child: MovieGrid(movies: result,onMovie: widget.onMovie)),
     ]);
@@ -159,10 +159,10 @@ class InfoCard extends StatelessWidget {
   const InfoCard(this.title,this.body,{super.key});
   @override
   Widget build(BuildContext context) => Container(padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(color: NarenjTheme.card,borderRadius: BorderRadius.circular(16)),
+    decoration: BoxDecoration(color: FilmcaseTheme.card,borderRadius: BorderRadius.circular(16)),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
       Text(title,style: const TextStyle(fontWeight: FontWeight.w900,fontSize: 13)),const SizedBox(height: 8),
-      Text(body,style: const TextStyle(color: NarenjTheme.muted,height: 1.8,fontSize: 12)),
+      Text(body,style: const TextStyle(color: FilmcaseTheme.muted,height: 1.8,fontSize: 12)),
     ]));
 }
 class CommunityCards extends StatelessWidget {
@@ -183,14 +183,14 @@ class BadgeShelf extends StatelessWidget {
   const BadgeShelf({super.key});
   @override
   Widget build(BuildContext context) => Container(padding: const EdgeInsets.all(14),decoration: BoxDecoration(
-    color: NarenjTheme.card,borderRadius: BorderRadius.circular(16)),child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
+    color: FilmcaseTheme.card,borderRadius: BorderRadius.circular(16)),child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
       const Text('بج‌های شما',style: TextStyle(fontSize: 13,fontWeight: FontWeight.w900)),const SizedBox(height: 12),
       Wrap(spacing: 12,runSpacing: 10,children: [
         for(final e in [(0xFFCD7F32,'تماشاگر'),(0xFFC0C0C0,'منتقد'),(0xFFFFB703,'همراه')]) Column(children: [
           CircleAvatar(radius: 14,backgroundColor: Color(e.$1),child: const Icon(Icons.star,size: 18,color: Colors.black)),
-          const SizedBox(height: 5),Text(e.$2,style: const TextStyle(fontSize: 10,color: NarenjTheme.muted)),
+          const SizedBox(height: 5),Text(e.$2,style: const TextStyle(fontSize: 10,color: FilmcaseTheme.muted)),
         ]),
-      ]),const SizedBox(height: 8),const Text('پیش‌نمایش بج‌ها',style: TextStyle(fontSize: 10,color: NarenjTheme.muted)),
+      ]),const SizedBox(height: 8),const Text('پیش‌نمایش بج‌ها',style: TextStyle(fontSize: 10,color: FilmcaseTheme.muted)),
     ]));
 }
 class DiscussionScreen extends StatefulWidget {
@@ -216,15 +216,15 @@ class _DiscussionScreenState extends State<DiscussionScreen> {
 class SubscriptionScreen extends StatelessWidget {
   const SubscriptionScreen({super.key});
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('اشتراک نارنج')),
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('اشتراک فیلم کیس')),
     body: ListView(padding: const EdgeInsets.all(24),children: [
       const PageTitle('داستان‌ها ادامه دارند','نمایش طرح‌ها؛ خرید پس از اتصال سرویس اشتراک فعال می‌شود.'),
       for(final plan in ['یک‌ماهه','سه‌ماهه','سالانه']) Padding(padding: const EdgeInsets.only(bottom: 12),child: Container(
-        padding: const EdgeInsets.all(20),decoration: BoxDecoration(color: NarenjTheme.card,borderRadius: BorderRadius.circular(16),
-          border: plan == 'سه‌ماهه' ? Border.all(color: NarenjTheme.orange) : null),
+        padding: const EdgeInsets.all(20),decoration: BoxDecoration(color: FilmcaseTheme.card,borderRadius: BorderRadius.circular(16),
+          border: plan == 'سه‌ماهه' ? Border.all(color: FilmcaseTheme.orange) : null),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
           Text(plan,style: const TextStyle(fontSize: 24,fontWeight: FontWeight.w900)),
-          const SizedBox(height: 8),const Text('دسترسی به آرشیو • ادامه تماشا • کیفیت‌های مختلف',style: TextStyle(color: NarenjTheme.muted)),
+          const SizedBox(height: 8),const Text('دسترسی به آرشیو • ادامه تماشا • کیفیت‌های مختلف',style: TextStyle(color: FilmcaseTheme.muted)),
           const SizedBox(height: 16),const FilledButton(onPressed: null,child: Text('خرید هنوز فعال نیست')),
         ]))),
     ]));

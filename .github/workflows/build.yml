@@ -1,4 +1,4 @@
-name: Narenj preview
+name: Filmcase preview
 on:
   push:
     branches: [main, 'feat/**']
@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: narenj-${{ github.ref }}
+  group: filmcase-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   verify:
@@ -21,13 +21,13 @@ jobs:
           cache: true
       - run: bash scripts/bootstrap.sh
       - run: flutter analyze --no-fatal-infos
-      - run: flutter test --update-goldens
+      - run: flutter test --update-goldens --dart-define=TEST_MODE=true
       - name: Build web
         run: flutter build web --release --base-href /newfilmcase/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: narenj-rendered-screens
+          name: filmcase-rendered-screens
           path: test/goldens
           if-no-files-found: warn
   server:
@@ -38,7 +38,7 @@ jobs:
         image: mysql:8.0
         env:
           MYSQL_ROOT_PASSWORD: ci-only-password
-          MYSQL_DATABASE: narenj
+          MYSQL_DATABASE: filmcase
         ports: ['3306:3306']
         options: >-
           --health-cmd="mysqladmin ping -h localhost -pci-only-password"
@@ -47,7 +47,7 @@ jobs:
       APP_URL: https://api.example.com/index.php
       WEB_URL: https://example.com/
       APP_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
-      DB_DSN: mysql:host=127.0.0.1;dbname=narenj;charset=utf8mb4
+      DB_DSN: mysql:host=127.0.0.1;dbname=filmcase;charset=utf8mb4
       DB_USER: root
       DB_PASSWORD: ci-only-password
     steps:
@@ -63,6 +63,6 @@ jobs:
       - name: Test API with isolated database
         run: |
           php -r '$p=new PDO(getenv("DB_DSN"),getenv("DB_USER"),getenv("DB_PASSWORD"));$p->exec(file_get_contents("server/schema.sql"));'
-          php -S 127.0.0.1:8081 -t server/public >/tmp/narenj-api.log 2>&1 &
+          php -S 127.0.0.1:8081 -t server/public >/tmp/filmcase-api.log 2>&1 &
           for attempt in {1..20}; do curl -s http://127.0.0.1:8081/ >/dev/null && break; sleep 1; done
           php server/tests/integration.php

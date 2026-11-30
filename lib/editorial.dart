@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'auth.dart';
+import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 
 abstract final class CinemaSection {
   static const names = {'boxoffice':'باکس‌آفیس','calendar':'تقویم انتشار','news':'اخبار سینما'};
@@ -29,12 +31,35 @@ class EditorialStore extends ChangeNotifier {
   EditorialStore(this.auth);
   List<CinemaEntry> entries = [];
   final Set<String> loaded = {};
+  List<CinemaEntry> _feed = [];
+  bool _feedLoaded = false;
+  static const feedUrl = String.fromEnvironment('CINEMA_FEED_URL',defaultValue:'https://sahandse.github.io/newfilmcase/data/cinema.json');
+  Future<void> loadFeed() async {
+    if(_feedLoaded) return;
+    _feedLoaded = true;
+    if(const bool.fromEnvironment('TEST_MODE')) return;
+    String? text;
+    try {text = await rootBundle.loadString('assets/cinema/feed.json');} catch(_) {}
+    if(!const bool.fromEnvironment('TEST_MODE')) {
+      try {
+        final response = await http.get(Uri.parse(feedUrl)).timeout(const Duration(seconds: 6));
+        if(response.statusCode == 200) text = response.body;
+      } catch(_) {}
+    }
+    try {
+      final data=jsonDecode(text ?? '{}') as Map<String,dynamic>;
+      _feed=(data['items'] as List? ?? []).map((j) => CinemaEntry.fromJson(j as Map<String,dynamic>)).toList();
+    } catch(_) {_feed=[];}
+  }
   bool get localPreview => !auth.configured;
   Future<List<CinemaEntry>> fetch(String kind,{bool admin = false}) async {
     if(localPreview) {
+      await loadFeed();
       final prefs = await SharedPreferences.getInstance();
       final data = jsonDecode(prefs.getString('cinema-local-preview') ?? '[]') as List;
-      entries = data.map((j) => CinemaEntry.fromJson(j as Map<String,dynamic>)).toList();
+      final merged={for(final e in _feed) e.id:e};
+      for(final raw in data) {if(raw['deleted'] == true) {merged.remove(raw['id']);} else {final e=CinemaEntry.fromJson(raw as Map<String,dynamic>);merged[e.id]=e;}}
+      entries=merged.values.toList();
     } else {
       final response = await auth.call(admin ? 'admin/editorial/list' : 'editorial/list',{'kind':kind});
       final values = (response['items'] as List).map((j) => CinemaEntry.fromJson(j as Map<String,dynamic>)).toList();
@@ -60,6 +85,9 @@ class EditorialStore extends ChangeNotifier {
   }
   Future<void> persist() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('cinema-local-preview',jsonEncode(entries.map((e) => e.toJson()).toList()));
+    final feedById={for(final e in _feed) e.id:e};
+    final values=entries.where((e) => !feedById.containsKey(e.id) || jsonEncode(feedById[e.id]!.toJson())!=jsonEncode(e.toJson())).map((e) => e.toJson()).toList();
+    for(final original in _feed) {if(!entries.any((e) => e.id==original.id)) values.add({...original.toJson(),'deleted':true});}
+    await prefs.setString('cinema-local-preview',jsonEncode(values));
   }
 }

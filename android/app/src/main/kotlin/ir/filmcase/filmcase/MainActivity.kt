@@ -1,4 +1,4 @@
-package ir.narenj.narenj
+package ir.filmcase.filmcase
 
 import android.app.UiModeManager
 import android.content.Context

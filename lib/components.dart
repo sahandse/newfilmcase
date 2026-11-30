@@ -7,7 +7,7 @@ class Brand extends StatelessWidget {
   const Brand({super.key});
   @override
   Widget build(BuildContext context) => const Text.rich(TextSpan(children: [
-    TextSpan(text: 'نا',style: TextStyle(color: NarenjTheme.orange)),TextSpan(text: 'رنج'),
+    TextSpan(text: 'فیلم ',style: TextStyle(color: FilmcaseTheme.text)),TextSpan(text: 'کیس',style: TextStyle(color: FilmcaseTheme.orange)),
   ]),style: TextStyle(fontSize: 22,fontWeight: FontWeight.w900));
 }
 class FocusCard extends StatefulWidget {
@@ -36,10 +36,10 @@ class _FocusCardState extends State<FocusCard> {
             }
           },
           onHover: (value) => setState(() => hovered = value),
-          borderRadius: BorderRadius.circular(NarenjTheme.posterRadius),
+          borderRadius: BorderRadius.circular(FilmcaseTheme.posterRadius),
           child: AnimatedContainer(duration: Duration(milliseconds: reduce ? 0 : 180),
-            decoration: BoxDecoration(borderRadius: BorderRadius.circular(NarenjTheme.posterRadius),
-              border: Border.all(color: focused ? NarenjTheme.orange : Colors.transparent,width: 3),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(FilmcaseTheme.posterRadius),
+              border: Border.all(color: focused ? FilmcaseTheme.orange : Colors.transparent,width: 3),
               boxShadow: focused ? [const BoxShadow(color: Color(0x66FF6A00),blurRadius: 16,spreadRadius: 2)] : null),
             child: ClipRRect(borderRadius: BorderRadius.circular(11),child: widget.child))))));
   }
@@ -52,12 +52,12 @@ class PosterArt extends StatelessWidget {
   const PosterArt({super.key,required this.movie,this.ratio = 2/3,this.showTitle = true,this.compact = false});
   @override
   Widget build(BuildContext context) => AspectRatio(aspectRatio: ratio,child: DecoratedBox(
-    decoration: BoxDecoration(borderRadius: BorderRadius.circular(NarenjTheme.posterRadius),
-      gradient: LinearGradient(begin: Alignment.topRight,end: Alignment.bottomLeft,colors: [movie.color,NarenjTheme.dark(movie.color)])),
-    child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(NarenjTheme.posterRadius),
+    decoration: BoxDecoration(borderRadius: BorderRadius.circular(FilmcaseTheme.posterRadius),
+      gradient: LinearGradient(begin: Alignment.topRight,end: Alignment.bottomLeft,colors: [movie.color,FilmcaseTheme.dark(movie.color)])),
+    child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(FilmcaseTheme.posterRadius),
       gradient: RadialGradient(center: const Alignment(.44,-.56),radius: .85,
         colors: [Color.lerp(movie.color,Colors.white,.3)!,Colors.transparent],stops: const [0,.75])),
-      child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(NarenjTheme.posterRadius),
+      child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(FilmcaseTheme.posterRadius),
         gradient: const LinearGradient(begin: Alignment.topCenter,end: Alignment.bottomCenter,
           colors: [Colors.transparent,Color(0xB8000000)],stops: [.45,1])),
         child: Align(alignment: Alignment.bottomRight,child: Padding(padding: EdgeInsets.all(compact ? 6 : 10),
@@ -82,8 +82,8 @@ class WideCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min,crossAxisAlignment: CrossAxisAlignment.start,children: [
     PosterCard(movie: movie,ratio: 16/9,onTap: onTap),const SizedBox(height: 6),
-    LinearProgressIndicator(value: progress.clamp(0,1),minHeight: 3,color: NarenjTheme.orange,backgroundColor: const Color(0x30FFFFFF)),
-    const SizedBox(height: 6),Text(movie.title,style: const TextStyle(fontSize: 11,color: NarenjTheme.muted)),
+    LinearProgressIndicator(value: progress.clamp(0,1),minHeight: 3,color: FilmcaseTheme.orange,backgroundColor: const Color(0x30FFFFFF)),
+    const SizedBox(height: 6),Text(movie.title,style: const TextStyle(fontSize: 11,color: FilmcaseTheme.muted)),
   ]);
 }
 class Top10Card extends StatelessWidget {
@@ -97,7 +97,7 @@ class Top10Card extends StatelessWidget {
     Padding(padding: EdgeInsetsDirectional.only(start: rank == 10 ? 58 : 32),child: PosterCard(movie: movie,onTap: onTap)),
     Positioned.directional(textDirection: TextDirection.rtl,start: 0,bottom: 4,
       child: IgnorePointer(child: Text('$rank',style: TextStyle(fontSize: compact ? 68 : 84,height: .8,fontWeight: FontWeight.w900,
-        foreground: Paint()..style = PaintingStyle.stroke..strokeWidth = 2..color = NarenjTheme.orange)))),
+        foreground: Paint()..style = PaintingStyle.stroke..strokeWidth = 2..color = FilmcaseTheme.orange)))),
   ]));
 }
 class HeroBanner extends StatelessWidget {
@@ -113,11 +113,11 @@ class HeroBanner extends StatelessWidget {
     child: AnimatedContainer(duration: Duration(milliseconds: MediaQuery.disableAnimationsOf(context) ? 0 : 300),
       height: height,width: double.infinity,
       decoration: BoxDecoration(gradient: RadialGradient(center: const Alignment(-.5,-.4),radius: 1.3,
-        colors: [Color.lerp(movie.color,Colors.white,.25)!,NarenjTheme.dark(movie.color)])),
+        colors: [Color.lerp(movie.color,Colors.white,.25)!,FilmcaseTheme.dark(movie.color)])),
       child: DecoratedBox(decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topRight,end: Alignment.bottomLeft,
         colors: [Color(0xD90B0B0D),Colors.transparent])),
         child: DecoratedBox(decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.bottomCenter,end: Alignment.topCenter,
-          colors: [NarenjTheme.background,Colors.transparent],stops: [0,.7])),
+          colors: [FilmcaseTheme.background,Colors.transparent],stops: [0,.7])),
           child: Padding(padding: EdgeInsets.all(mobile ? 16 : tv ? 12 : 36),
             child: Align(alignment: tv ? Alignment.centerRight : Alignment.bottomRight,
               child: SizedBox(width: tv ? 460 : 480,child: Column(mainAxisSize: MainAxisSize.min,crossAxisAlignment: CrossAxisAlignment.start,children: [

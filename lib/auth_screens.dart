@@ -47,7 +47,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void dispose() {target.dispose();code.dispose();super.dispose();}
   @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('ورود به نارنج')),
+  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('ورود به فیلم کیس')),
     body: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24),child: SizedBox(width: widget.tv ? 560 : 380,child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,children: [
         const Brand(),const SizedBox(height: 18),const Text('داستان از اینجا شروع می‌شود',style: TextStyle(fontSize: 26,fontWeight: FontWeight.w900)),
@@ -63,7 +63,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ]),
         const SizedBox(height: 12),
         Text(challenge == null ? channel == 'sms' ? 'ورود با پیامک ملی‌پیامک' : 'ورود با کد یک‌بارمصرف ایمیل' : 'کد ارسال‌شده را وارد کنید.',
-          style: const TextStyle(color: NarenjTheme.muted)),const SizedBox(height: 16),
+          style: const TextStyle(color: FilmcaseTheme.muted)),const SizedBox(height: 16),
         TextField(controller: challenge == null ? target : code,enabled: !busy,
           keyboardType: challenge != null || channel == 'sms' ? TextInputType.number : TextInputType.emailAddress,
           textDirection: TextDirection.ltr,autofillHints: challenge == null ? [channel == 'sms' ? AutofillHints.telephoneNumber : AutofillHints.email] : const [AutofillHints.oneTimeCode],
@@ -74,7 +74,7 @@ class _LoginScreenState extends State<LoginScreen> {
           if(resendAt != null && DateTime.now().isBefore(resendAt!)) {setState(() => error = 'برای درخواست دوباره، یک دقیقه صبر کنید.');return;}
           setState(() {challenge = null;code.clear();error = null;});
         },child: const Text('تغییر شماره یا ارسال دوباره')),
-        if(!widget.auth.configured) const Padding(padding: EdgeInsets.symmetric(vertical: 16),child: Text('سرویس ورود هنوز روی سرور تنظیم نشده است.',style: TextStyle(color: NarenjTheme.muted))),
+        if(!widget.auth.configured) const Padding(padding: EdgeInsets.symmetric(vertical: 16),child: Text('سرویس ورود هنوز روی سرور تنظیم نشده است.',style: TextStyle(color: FilmcaseTheme.muted))),
         if(error != null) Padding(padding: const EdgeInsets.only(top: 12),child: Text(error!,style: const TextStyle(color: Colors.redAccent))),
       ])))));
 }
@@ -123,10 +123,10 @@ class _LoginFlowScreenState extends State<LoginFlowScreen> {
           eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square,color: Colors.black),
           dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square,color: Colors.black))),
         const SizedBox(height: 12),const Text('با دوربین موبایل اسکن کنید، وارد شوید و اتصال تلویزیون را تأیید کنید.'),
-        Text('کد دستگاه: ${widget.flow['user_code']}',textDirection: TextDirection.ltr,style: const TextStyle(fontSize: 28,fontWeight: FontWeight.w900,color: NarenjTheme.orange)),
+        Text('کد دستگاه: ${widget.flow['user_code']}',textDirection: TextDirection.ltr,style: const TextStyle(fontSize: 28,fontWeight: FontWeight.w900,color: FilmcaseTheme.orange)),
         const Text('فقط اگر این کد روی تلویزیون خودتان است تأیید کنید.'),
       ] else if(!expired) ...[
-        const Icon(Icons.account_circle_outlined,size: 64,color: NarenjTheme.orange),
+        const Icon(Icons.account_circle_outlined,size: 64,color: FilmcaseTheme.orange),
         const SizedBox(height: 16),const Text('ورود را در مرورگر تکمیل کنید؛ سپس به برنامه برگردید.'),
         TextButton(onPressed: openBrowser,child: const Text('باز کردن دوبارهٔ مرورگر')),
       ],
@@ -155,7 +155,7 @@ class _DeviceApprovalScreenState extends State<DeviceApprovalScreen> {
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('تأیید اتصال تلویزیون')),
     body: Center(child: Padding(padding: const EdgeInsets.all(24),child: ListenableBuilder(listenable: widget.auth,builder: (_,child) => Column(
       mainAxisSize: MainAxisSize.min,children: [
-        const Icon(Icons.tv,size: 64,color: NarenjTheme.orange),const SizedBox(height: 16),
+        const Icon(Icons.tv,size: 64,color: FilmcaseTheme.orange),const SizedBox(height: 16),
         Text(widget.code,textDirection: TextDirection.ltr,style: const TextStyle(fontSize: 32,fontWeight: FontWeight.w900)),
         const SizedBox(height: 12),Text(done ? 'تلویزیون متصل شد؛ می‌توانید این صفحه را ببندید.' : 'این کد باید روی تلویزیون خودتان دیده شود. اتصال به دستگاه دیگر، حساب شما را در اختیار آن قرار می‌دهد.'),
         const SizedBox(height: 16),

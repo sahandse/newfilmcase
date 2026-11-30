@@ -1,11 +1,11 @@
-# سرویس ورود و تحریریهٔ نارنج
+# سرویس ورود و تحریریهٔ فیلم کیس
 
 PHP 8.1+، MySQL 8، افزونه‌های PDO MySQL و cURL، Composer و HTTPS لازم است. فقط `public/` را document root دامنهٔ API قرار دهید. `.env`، vendor و فایل‌های SQL باید بیرون public_html باشند. اگر cPanel دارید، public را به زیر‌دامنهٔ API متصل کنید؛ کل پوشه server را عمومی نکنید.
 
 1. `composer install --no-dev --optimize-autoloader` را در server اجرا کنید.
 2. schema.sql را یک بار در پایگاه دادهٔ خالی وارد کنید.
 3. `.env.example` را به `.env` کپی و مقدارها را کامل کنید. APP_KEY باید ۶۴ نویسهٔ تصادفی امن باشد (`php -r 'echo bin2hex(random_bytes(32));'`).
-4. APP_URL نشانی HTTPS کامل index.php و WEB_URL نشانی وب نارنج است. ALLOWED_ORIGINS فقط مبدأهای واقعی وب را با کاما می‌پذیرد.
+4. APP_URL نشانی HTTPS کامل index.php و WEB_URL نشانی وب فیلم کیس است. ALLOWED_ORIGINS فقط مبدأهای واقعی وب را با کاما می‌پذیرد.
 5. در Google Cloud یک OAuth client از نوع Web application بسازید. نشانی redirect دقیق: `APP_URL?action=google/callback`. شناسه و secret را فقط در `.env` بگذارید. دامنه، صفحهٔ رضایت و کاربران مجاز در حالت testing باید تنظیم شوند.
 6. نام کاربری، رمز وب‌سرویس و bodyId الگوی تأییدشدهٔ ملی‌پیامک را در `.env` وارد کنید. الگو باید یک پارامتر کد داشته باشد. پذیرش درخواست توسط سرویس، تضمین تحویل اپراتور نیست.
 7. SMTP معتبر برای ورود ایمیلی TV تنظیم کنید. TLS فعال است؛ پورت ۴۶۵ SMTPS و پورت ۵۸۷ STARTTLS است.

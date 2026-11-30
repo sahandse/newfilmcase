@@ -14,7 +14,7 @@ class AuthUser {
   final String? email,phone;
   final bool isAdmin;
   const AuthUser({required this.id,required this.name,this.email,this.phone,this.isAdmin = false});
-  factory AuthUser.fromJson(Map<String,dynamic> json) => AuthUser(id: '${json['id']}',name: '${json['name'] ?? 'کاربر نارنج'}',email: json['email'] as String?,phone: json['phone'] as String?,isAdmin: json['is_admin'] == true);
+  factory AuthUser.fromJson(Map<String,dynamic> json) => AuthUser(id: '${json['id']}',name: '${json['name'] ?? 'کاربر فیلم کیس'}',email: json['email'] as String?,phone: json['phone'] as String?,isAdmin: json['is_admin'] == true);
 }
 class AuthClient extends ChangeNotifier {
   static const configuredUrl = String.fromEnvironment('AUTH_API_URL');
@@ -40,7 +40,7 @@ class AuthClient extends ChangeNotifier {
   }
   Future<void> restore() async {
     try {
-      _token = await storage.read(key: 'narenj-session');
+      _token = await storage.read(key: 'filmcase-session');
       if(_token == null) return;
       final response = await call('me');
       user = AuthUser.fromJson(response['user'] as Map<String,dynamic>);
@@ -50,7 +50,7 @@ class AuthClient extends ChangeNotifier {
   Future<void> accept(Map<String,dynamic> response) async {
     _token = response['token'] as String;
     user = AuthUser.fromJson(response['user'] as Map<String,dynamic>);
-    try {await storage.write(key: 'narenj-session',value: _token);} catch (_) {/* Memory session stays usable. */}
+    try {await storage.write(key: 'filmcase-session',value: _token);} catch (_) {/* Memory session stays usable. */}
     notifyListeners();
   }
   Future<Map<String,dynamic>> requestOtp(String channel,String target) => call('otp/request',{'channel':channel,'target':target});
@@ -67,7 +67,7 @@ class AuthClient extends ChangeNotifier {
   Future<void> logout() async {
     await call('logout');
     _token = null;user = null;
-    try {await storage.delete(key: 'narenj-session');} finally {notifyListeners();}
+    try {await storage.delete(key: 'filmcase-session');} finally {notifyListeners();}
   }
   @override
   void dispose() {client.close();super.dispose();}

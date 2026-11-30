@@ -24,7 +24,7 @@ function identity(string $provider,string $subject,array $profile): array {
  $found=query('SELECT u.* FROM identities i JOIN users u ON u.id=i.user_id WHERE i.provider=? AND i.subject=?',[$provider,$subject])->fetch();
  if($found) return $found;
  $id=bin2hex(random_bytes(16));
- query('INSERT INTO users(id,name,email,phone,created_at) VALUES(?,?,?,?,?)',[$id,$profile['name'] ?? 'کاربر نارنج',$profile['email'] ?? null,$profile['phone'] ?? null,time()]);
+ query('INSERT INTO users(id,name,email,phone,created_at) VALUES(?,?,?,?,?)',[$id,$profile['name'] ?? 'کاربر فیلم کیس',$profile['email'] ?? null,$profile['phone'] ?? null,time()]);
  query('INSERT INTO identities(provider,subject,user_id) VALUES(?,?,?)',[$provider,$subject,$id]);
  return query('SELECT * FROM users WHERE id=?',[$id])->fetch();
 }
@@ -56,8 +56,8 @@ function sendOtp(string $channel,string $target,string $code): void {
   $mail=new PHPMailer\PHPMailer\PHPMailer(true);$mail->isSMTP();$mail->Host=env('SMTP_HOST');$mail->Port=(int)env('SMTP_PORT','587');
   $mail->SMTPAuth=true;$mail->Username=env('SMTP_USERNAME');$mail->Password=env('SMTP_PASSWORD');
   $mail->SMTPSecure=$mail->Port===465 ? PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS : PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
-  $mail->CharSet='UTF-8';$mail->setFrom(env('SMTP_FROM'),'نارنج');$mail->addAddress($target);
-  $mail->Subject='کد ورود به نارنج';$mail->Body="کد ورود شما: $code\nاعتبار: ۲ دقیقه. این کد را در اختیار دیگران قرار ندهید.";$mail->send();
+  $mail->CharSet='UTF-8';$mail->setFrom(env('SMTP_FROM'),'فیلم کیس');$mail->addAddress($target);
+  $mail->Subject='کد ورود به فیلم کیس';$mail->Body="کد ورود شما: $code\nاعتبار: ۲ دقیقه. این کد را در اختیار دیگران قرار ندهید.";$mail->send();
  }
 }
 function googleClient(): Google\Client {

@@ -49,7 +49,7 @@ try {
   out(['id'=>$id,'secret'=>$secret,'user_code'=>$code,'url'=>$url,'expires_in'=>300]);
  }
  if($action==='google/start' || $action==='google/callback') {
-  session_name('narenj_oauth');session_start(['cookie_secure'=>true,'cookie_httponly'=>true,'cookie_samesite'=>'Lax','use_strict_mode'=>true]);
+  session_name('filmcase_oauth');session_start(['cookie_secure'=>true,'cookie_httponly'=>true,'cookie_samesite'=>'Lax','use_strict_mode'=>true]);
   $client=googleClient();
   if($action==='google/start') {
    $flow=query('SELECT * FROM auth_flows WHERE id=? AND kind=?',[(string)($_GET['id'] ?? ''),'google'])->fetch();
@@ -69,10 +69,10 @@ try {
   db()->beginTransaction();
   $flow=query('SELECT * FROM auth_flows WHERE id=? FOR UPDATE',[$oauth['flow']])->fetch();
   if(!$flow || $flow['consumed'] || $flow['user_id'] || (int)$flow['expires_at']<=time()) {db()->rollBack();fail(401,'درخواست ورود منقضی شده است.');}
-  $user=identity('google',(string)$claims['sub'],['email'=>$claims['email'] ?? null,'name'=>$claims['name'] ?? 'کاربر نارنج']);
+  $user=identity('google',(string)$claims['sub'],['email'=>$claims['email'] ?? null,'name'=>$claims['name'] ?? 'کاربر فیلم کیس']);
   query('UPDATE auth_flows SET user_id=? WHERE id=?',[$user['id'],$flow['id']]);db()->commit();
   header('Content-Type: text/html; charset=utf-8');
-  echo '<!doctype html><html lang="fa" dir="rtl"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ورود به نارنج</title><body style="background:#0B0B0D;color:#F5F5F7;font:20px Tahoma;padding:40px"><h1 style="color:#FF6A00">ورود تأیید شد</h1><p>به برنامه یا زبانهٔ نارنج برگردید.</p></body></html>';exit;
+  echo '<!doctype html><html lang="fa" dir="rtl"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ورود به فیلم کیس</title><body style="background:#0B0B0D;color:#F5F5F7;font:20px Tahoma;padding:40px"><h1 style="color:#FF6A00">ورود تأیید شد</h1><p>به برنامه یا زبانهٔ فیلم کیس برگردید.</p></body></html>';exit;
  }
  if($action==='flow/poll') {
   limited('poll:'.ip(),150,300);db()->beginTransaction();
@@ -112,5 +112,5 @@ try {
 } catch(Throwable $e) {
  if(db()->inTransaction()) db()->rollBack();
  // Never log provider responses, OTPs, OAuth codes, tokens or full query strings.
- error_log('Narenj API error: '.get_class($e));fail(500,'عملیات انجام نشد. کمی بعد دوباره تلاش کنید.');
+ error_log('Filmcase API error: '.get_class($e));fail(500,'عملیات انجام نشد. کمی بعد دوباره تلاش کنید.');
 }

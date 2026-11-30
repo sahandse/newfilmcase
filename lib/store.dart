@@ -4,11 +4,11 @@ import 'catalog.dart';
 import 'auth.dart';
 import 'editorial.dart';
 
-class NarenjStore extends ChangeNotifier {
+class FilmcaseStore extends ChangeNotifier {
   final CatalogRepository repository;
   final AuthClient auth;
   late final EditorialStore editorial = EditorialStore(auth);
-  NarenjStore({CatalogRepository? repository,AuthClient? auth}) : repository = repository ?? MockCatalogRepository(),auth = auth ?? AuthClient() {this.auth.addListener(notifyListeners);}
+  FilmcaseStore({CatalogRepository? repository,AuthClient? auth}) : repository = repository ?? MockCatalogRepository(),auth = auth ?? AuthClient() {this.auth.addListener(notifyListeners);}
   List<Movie> catalog = [];
   final Set<String> saved = {};
   bool loading = true;

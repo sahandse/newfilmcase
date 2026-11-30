@@ -2,22 +2,22 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:narenj/auth.dart';
-import 'package:narenj/auth_screens.dart';
-import 'package:narenj/editorial.dart';
-import 'package:narenj/admin.dart';
-import 'package:narenj/cinema_screens.dart';
-import 'package:narenj/theme.dart';
+import 'package:filmcase/auth.dart';
+import 'package:filmcase/auth_screens.dart';
+import 'package:filmcase/editorial.dart';
+import 'package:filmcase/admin.dart';
+import 'package:filmcase/cinema_screens.dart';
+import 'package:filmcase/theme.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:narenj/main.dart';
-import 'package:narenj/catalog.dart';
-import 'package:narenj/components.dart';
-import 'package:narenj/store.dart';
-import 'package:narenj/screens.dart';
+import 'package:filmcase/main.dart';
+import 'package:filmcase/catalog.dart';
+import 'package:filmcase/components.dart';
+import 'package:filmcase/store.dart';
+import 'package:filmcase/screens.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -34,7 +34,7 @@ void main() {
   Future<void> launch(WidgetTester tester,Size size,{bool tv = false}) async {
     await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(NarenjApp(tv: tv));
+    await tester.pumpWidget(FilmcaseApp(tv: tv));
     await tester.pumpAndSettle();
     expect(tester.takeException(),isNull);
   }
@@ -110,8 +110,8 @@ void main() {
   testWidgets('Admin creates a box office entry and publishes into public view', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1100,900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final store = NarenjStore();addTearDown(store.dispose);
-    Widget shell(Widget child) => MaterialApp(theme:NarenjTheme.data,locale:const Locale('fa'),supportedLocales:const [Locale('fa')],
+    final store = FilmcaseStore();addTearDown(store.dispose);
+    Widget shell(Widget child) => MaterialApp(theme:FilmcaseTheme.data,locale:const Locale('fa'),supportedLocales:const [Locale('fa')],
       localizationsDelegates:GlobalMaterialLocalizations.delegates,home:child);
     await tester.pumpWidget(shell(AdminScreen(store:store)));
     await tester.pumpAndSettle();

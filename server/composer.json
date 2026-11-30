@@ -1,1 +1,1 @@
-{"name":"narenj/auth-editorial-api","require":{"php":"^8.1","ext-pdo":"*","ext-curl":"*","google/apiclient":"^2.18","phpmailer/phpmailer":"^6.10","vlucas/phpdotenv":"^5.6"},"autoload":{"psr-4":{"Narenj\\":"src/"}}}
+{"name":"filmcase/auth-editorial-api","require":{"php":"^8.1","ext-pdo":"*","ext-curl":"*","google/apiclient":"^2.18","phpmailer/phpmailer":"^6.10","vlucas/phpdotenv":"^5.6"},"autoload":{"psr-4":{"Filmcase\\":"src/"}}}

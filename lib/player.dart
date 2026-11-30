@@ -72,7 +72,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
       IconButton(tooltip: 'آزمایش لینک ویدیو',onPressed: chooseSource,icon: const Icon(Icons.link)),
     ]),body: SafeArea(child: Column(children: [Expanded(child: Center(child:
       sources.isEmpty ? Column(mainAxisSize: MainAxisSize.min,children: [
-        const Icon(Icons.play_circle_outline,size: 64,color: NarenjTheme.orange),const SizedBox(height: 16),
+        const Icon(Icons.play_circle_outline,size: 64,color: FilmcaseTheme.orange),const SizedBox(height: 16),
         const Text('برای این اثر نمونه، منبع ویدیو ثبت نشده است.'),const SizedBox(height: 12),
         TextButton(onPressed: chooseSource,child: const Text('آزمایش با لینک ویدیوی خودتان')),
       ]) : error != null ? Column(mainAxisSize: MainAxisSize.min,children: [Text(error!),
@@ -103,7 +103,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
           widget.introEnd! > c.value.duration ? c.value.duration : widget.introEnd!),child: const Text('رد تیتراژ')),
         if(widget.next != null) TextButton(onPressed: widget.next,child: const Text('قسمت بعدی')),
       ])),
-      if(widget.captions.isEmpty) const Padding(padding: EdgeInsets.only(bottom: 12),child: Text('زیرنویس ثبت نشده است.',style: TextStyle(color: NarenjTheme.muted,fontSize: 11))),
+      if(widget.captions.isEmpty) const Padding(padding: EdgeInsets.only(bottom: 12),child: Text('زیرنویس ثبت نشده است.',style: TextStyle(color: FilmcaseTheme.muted,fontSize: 11))),
     ])));
   }
 }

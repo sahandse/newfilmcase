@@ -1,5 +1,5 @@
 abstract final class Fa {
-  static const brand = 'نارنج';
+  static const brand = 'فیلم کیس';
   static const home = 'خانه';
   static const categories = 'دسته‌ها';
   static const search = 'جستجو';

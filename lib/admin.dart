@@ -5,9 +5,10 @@ import 'auth_screens.dart';
 import 'components.dart';
 import 'theme.dart';
 import 'fa.dart';
+import 'cinema_date.dart';
 
 class AdminScreen extends StatefulWidget {
-  final NarenjStore store;
+  final FilmcaseStore store;
   const AdminScreen({super.key,required this.store});
   @override
   State<AdminScreen> createState() => _AdminScreenState();
@@ -33,8 +34,8 @@ class _AdminScreenState extends State<AdminScreen> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(listenable: widget.store.auth,builder: (_,child) {
     final auth = widget.store.auth;
-    if(!editorial.localPreview && auth.user?.isAdmin != true) return Scaffold(appBar: AppBar(title: const Text('مدیریت نارنج')),body: Center(child: Column(mainAxisSize: MainAxisSize.min,children: [
-      const Icon(Icons.admin_panel_settings_outlined,size: 64,color: NarenjTheme.orange),const SizedBox(height: 16),
+    if(!editorial.localPreview && auth.user?.isAdmin != true) return Scaffold(appBar: AppBar(title: const Text('مدیریت فیلم کیس')),body: Center(child: Column(mainAxisSize: MainAxisSize.min,children: [
+      const Icon(Icons.admin_panel_settings_outlined,size: 64,color: FilmcaseTheme.orange),const SizedBox(height: 16),
       const Text('این بخش به حساب مدیر نیاز دارد.'),const SizedBox(height: 16),
       FilledButton(onPressed: () async {await Navigator.push(context,MaterialPageRoute<void>(builder: (_) => LoginScreen(auth: auth)));if(mounted) reload();},child: const Text('ورود مدیر')),
     ])));
@@ -42,38 +43,38 @@ class _AdminScreenState extends State<AdminScreen> {
       final wide = box.maxWidth > 850;
       Widget menu() => Column(crossAxisAlignment: CrossAxisAlignment.stretch,children: [
         const Padding(padding: EdgeInsets.all(24),child: Brand()),
-        const Padding(padding: EdgeInsets.symmetric(horizontal: 24),child: Text('اتاق تحریریه',style: TextStyle(color: NarenjTheme.muted,fontSize: 12))),
+        const Padding(padding: EdgeInsets.symmetric(horizontal: 24),child: Text('اتاق تحریریه',style: TextStyle(color: FilmcaseTheme.muted,fontSize: 12))),
         const SizedBox(height: 24),for(final e in CinemaSection.names.entries) Padding(padding: const EdgeInsets.fromLTRB(12,0,12,8),child: ListTile(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),selected: section == e.key,selectedTileColor: NarenjTheme.secondary,
-          selectedColor: NarenjTheme.orange,leading: Icon(iconFor(e.key)),title: Text(e.value),onTap: () {setState(() => section = e.key);reload();})),
-        const Spacer(),const Padding(padding: EdgeInsets.all(24),child: Text('نارنج • مدیریت محتوا',style: TextStyle(color: NarenjTheme.muted,fontSize: 12))),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),selected: section == e.key,selectedTileColor: FilmcaseTheme.secondary,
+          selectedColor: FilmcaseTheme.orange,leading: Icon(iconFor(e.key)),title: Text(e.value),onTap: () {setState(() => section = e.key);reload();})),
+        const Spacer(),const Padding(padding: EdgeInsets.all(24),child: Text('فیلم کیس • مدیریت محتوا',style: TextStyle(color: FilmcaseTheme.muted,fontSize: 12))),
       ]);
-      return Row(children: [if(wide) SizedBox(width: 230,child: Material(color: NarenjTheme.card,child: menu())),
+      return Row(children: [if(wide) SizedBox(width: 230,child: Material(color: FilmcaseTheme.card,child: menu())),
         Expanded(child: Padding(padding: EdgeInsets.all(wide ? 32 : 16),child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
           if(!wide) SingleChildScrollView(scrollDirection: Axis.horizontal,child: Row(spacing: 8,children: CinemaSection.names.entries.map((e) => ChoiceChip(
             label: Text(e.value),selected: section == e.key,onSelected: (_) {setState(() => section = e.key);reload();})).toList())),
           const SizedBox(height: 12),Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
             Text(CinemaSection.names[section]!,style: const TextStyle(fontSize: 28,fontWeight: FontWeight.w900)),
-            const Text('محتوای دقیق، روایت ساده',style: TextStyle(color: NarenjTheme.muted)),
+            const Text('محتوای دقیق، روایت ساده',style: TextStyle(color: FilmcaseTheme.muted)),
           ])),FilledButton.icon(onPressed: edit,icon: const Icon(Icons.add),label: const Text('افزودن'))]),
           const SizedBox(height: 20),
-          if(editorial.localPreview) Container(width: double.infinity,padding: const EdgeInsets.all(14),decoration: BoxDecoration(color: NarenjTheme.secondary,borderRadius: BorderRadius.circular(12)),
-            child: const Text('پیش‌نمایش محلی ادمین • تغییرات فقط در همین مرورگر ذخیره می‌شوند. پس از اتصال سرور، ورود مدیر و انتشار واقعی فعال می‌شود.',style: TextStyle(fontSize: 12,color: NarenjTheme.muted))),
+          if(editorial.localPreview) Container(width: double.infinity,padding: const EdgeInsets.all(14),decoration: BoxDecoration(color: FilmcaseTheme.secondary,borderRadius: BorderRadius.circular(12)),
+            child: const Text('پیش‌نمایش محلی ادمین • تغییرات فقط در همین مرورگر ذخیره می‌شوند. پس از اتصال سرور، ورود مدیر و انتشار واقعی فعال می‌شود.',style: TextStyle(fontSize: 12,color: FilmcaseTheme.muted))),
           const SizedBox(height: 20),Expanded(child: FutureBuilder<List<CinemaEntry>>(future: pending,builder: (context,snapshot) {
             if(snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
             if(snapshot.hasError) return Center(child: Column(mainAxisSize: MainAxisSize.min,children: [Text('${snapshot.error}'),TextButton(onPressed: reload,child: const Text('تلاش دوباره'))]));
             final items = snapshot.data ?? [];
             if(items.isEmpty) return Center(child: Column(mainAxisSize: MainAxisSize.min,children: [
-              Icon(iconFor(section),size: 72,color: NarenjTheme.orange),const SizedBox(height: 16),const Text('اولین محتوا را اضافه کنید',style: TextStyle(fontSize: 22,fontWeight: FontWeight.w900)),
-              const SizedBox(height: 8),const Text('عنوان، تصویر، تاریخ و منبع را ثبت کنید.',style: TextStyle(color: NarenjTheme.muted)),
+              Icon(iconFor(section),size: 72,color: FilmcaseTheme.orange),const SizedBox(height: 16),const Text('اولین محتوا را اضافه کنید',style: TextStyle(fontSize: 22,fontWeight: FontWeight.w900)),
+              const SizedBox(height: 8),const Text('عنوان، تصویر، تاریخ و منبع را ثبت کنید.',style: TextStyle(color: FilmcaseTheme.muted)),
               const SizedBox(height: 20),FilledButton(onPressed: edit,child: const Text('ساخت محتوا')),
             ]));
             return ListView.separated(itemCount: items.length,separatorBuilder: (_,i) => const SizedBox(height: 10),itemBuilder: (_,i) {
               final item = items[i];
-              return Material(color: NarenjTheme.card,borderRadius: BorderRadius.circular(14),child: ListTile(
-                contentPadding: const EdgeInsets.all(12),leading: CircleAvatar(backgroundColor: NarenjTheme.secondary,child: Icon(iconFor(section),color: NarenjTheme.orange)),
+              return Material(color: FilmcaseTheme.card,borderRadius: BorderRadius.circular(14),child: ListTile(
+                contentPadding: const EdgeInsets.all(12),leading: CircleAvatar(backgroundColor: FilmcaseTheme.secondary,child: Icon(iconFor(section),color: FilmcaseTheme.orange)),
                 title: Text(item.title,style: const TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: Text('${item.status == 'published' ? 'منتشرشده' : 'پیش‌نویس'} • ${Fa.number(item.date)}',style: const TextStyle(color: NarenjTheme.muted,fontSize: 12)),
+                subtitle: Text('${item.status == 'published' ? 'منتشرشده' : 'پیش‌نویس'} • ${CinemaDate.both(item.date)}',style: const TextStyle(color: FilmcaseTheme.muted,fontSize: 12)),
                 onTap: () => edit(item),trailing: IconButton(tooltip: 'حذف',onPressed: () => remove(item),icon: const Icon(Icons.delete_outline)),
               ));
             });
@@ -139,6 +140,7 @@ class _EditorialEditorState extends State<EditorialEditor> {
       field('خلاصهٔ فارسی و تألیفی',summary,lines: 4),field('لینک منبع',source,ltr: true,validator: https),
       field('لینک تصویر مجاز',image,ltr: true,validator: (v) => https(v,optional: true)),
       field(widget.kind == 'boxoffice' ? 'تاریخ هفتهٔ گزارش (میلادی)' : 'تاریخ انتشار (میلادی)',date,ltr: true,validator: validDate),
+      Padding(padding: const EdgeInsets.only(bottom: 16),child: Text('تاریخ ایرانی: ${CinemaDate.jalali(Fa.latin(date.text))}',style: const TextStyle(color: FilmcaseTheme.orange))),
       field(widget.kind == 'calendar' ? 'کشور / سرویس پخش' : 'بازار فروش / نام رسانه',region),
       if(widget.kind == 'boxoffice') ...[
         field('رتبه',rank,ltr: true,validator: (v) {final n = int.tryParse(Fa.latin(v ?? ''));return n != null && n > 0 && n <= 100 ? null : 'رتبهٔ ۱ تا ۱۰۰ لازم است.';}),
@@ -146,11 +148,11 @@ class _EditorialEditorState extends State<EditorialEditor> {
         field('رتبهٔ قبلی (اختیاری)',previous,ltr: true,validator: (v) {if(v == null || v.isEmpty) return null;final n = int.tryParse(Fa.latin(v));return n != null && n > 0 && n <= 100 ? null : 'رتبهٔ قبلی معتبر نیست.';}),
       ],
       const SizedBox(height: 8),const Text('پیش‌نمایش کارت',style: TextStyle(fontWeight: FontWeight.w900,fontSize: 18)),const SizedBox(height: 12),
-      Container(padding: const EdgeInsets.all(20),decoration: BoxDecoration(color: NarenjTheme.card,borderRadius: BorderRadius.circular(18)),child: Row(spacing: 16,children: [
-        Container(width: 68,height: 96,decoration: BoxDecoration(color: NarenjTheme.secondary,borderRadius: BorderRadius.circular(12)),child:
-          image.text.startsWith('https://') ? ClipRRect(borderRadius: BorderRadius.circular(12),child: Image.network(image.text,fit: BoxFit.cover,errorBuilder: (_,e,s) => Icon(iconFor(widget.kind),color: NarenjTheme.orange))) : Icon(iconFor(widget.kind),color: NarenjTheme.orange)),
+      Container(padding: const EdgeInsets.all(20),decoration: BoxDecoration(color: FilmcaseTheme.card,borderRadius: BorderRadius.circular(18)),child: Row(spacing: 16,children: [
+        Container(width: 68,height: 96,decoration: BoxDecoration(color: FilmcaseTheme.secondary,borderRadius: BorderRadius.circular(12)),child:
+          image.text.startsWith('https://') ? ClipRRect(borderRadius: BorderRadius.circular(12),child: Image.network(image.text,fit: BoxFit.cover,errorBuilder: (_,e,s) => Icon(iconFor(widget.kind),color: FilmcaseTheme.orange))) : Icon(iconFor(widget.kind),color: FilmcaseTheme.orange)),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [Text(title.text.isEmpty ? 'عنوان محتوا' : title.text,style: const TextStyle(fontSize: 22,fontWeight: FontWeight.w900)),
-          Text(summary.text,maxLines: 3,overflow: TextOverflow.ellipsis,style: const TextStyle(color: NarenjTheme.muted)),Text(Fa.number(date.text),style: const TextStyle(color: NarenjTheme.orange))])),
+          Text(summary.text,maxLines: 3,overflow: TextOverflow.ellipsis,style: const TextStyle(color: FilmcaseTheme.muted)),Text(CinemaDate.both(Fa.latin(date.text)),style: const TextStyle(color: FilmcaseTheme.orange))])),
       ])),const SizedBox(height: 20),
       if(error != null) Padding(padding: const EdgeInsets.only(bottom: 16),child: Text(error!,style: const TextStyle(color: Colors.redAccent))),
       Wrap(spacing: 10,runSpacing: 10,children: [FilledButton.icon(onPressed: busy ? null : () => save('published'),icon: const Icon(Icons.publish),
