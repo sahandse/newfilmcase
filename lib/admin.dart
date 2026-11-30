@@ -48,7 +48,7 @@ class _AdminScreenState extends State<AdminScreen> {
           selectedColor: NarenjTheme.orange,leading: Icon(iconFor(e.key)),title: Text(e.value),onTap: () {setState(() => section = e.key);reload();})),
         const Spacer(),const Padding(padding: EdgeInsets.all(24),child: Text('نارنج • مدیریت محتوا',style: TextStyle(color: NarenjTheme.muted,fontSize: 12))),
       ]);
-      return Row(children: [if(wide) SizedBox(width: 230,child: ColoredBox(color: NarenjTheme.card,child: menu())),
+      return Row(children: [if(wide) SizedBox(width: 230,child: Material(color: NarenjTheme.card,child: menu())),
         Expanded(child: Padding(padding: EdgeInsets.all(wide ? 32 : 16),child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
           if(!wide) SingleChildScrollView(scrollDirection: Axis.horizontal,child: Row(spacing: 8,children: CinemaSection.names.entries.map((e) => ChoiceChip(
             label: Text(e.value),selected: section == e.key,onSelected: (_) {setState(() => section = e.key);reload();})).toList())),
@@ -70,7 +70,7 @@ class _AdminScreenState extends State<AdminScreen> {
             ]));
             return ListView.separated(itemCount: items.length,separatorBuilder: (_,i) => const SizedBox(height: 10),itemBuilder: (_,i) {
               final item = items[i];
-              return Container(decoration: BoxDecoration(color: NarenjTheme.card,borderRadius: BorderRadius.circular(14)),child: ListTile(
+              return Material(color: NarenjTheme.card,borderRadius: BorderRadius.circular(14),child: ListTile(
                 contentPadding: const EdgeInsets.all(12),leading: CircleAvatar(backgroundColor: NarenjTheme.secondary,child: Icon(iconFor(section),color: NarenjTheme.orange)),
                 title: Text(item.title,style: const TextStyle(fontWeight: FontWeight.w800)),
                 subtitle: Text('${item.status == 'published' ? 'منتشرشده' : 'پیش‌نویس'} • ${Fa.number(item.date)}',style: const TextStyle(color: NarenjTheme.muted,fontSize: 12)),
@@ -133,7 +133,7 @@ class _EditorialEditorState extends State<EditorialEditor> {
       validator: validator,decoration: InputDecoration(labelText: label),onChanged: (_) => setState(() {})));
   @override
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text('${widget.entry == null ? 'افزودن' : 'ویرایش'} ${CinemaSection.names[widget.kind]}')),
-    body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1100),child: Form(key: form,child: ListView(padding: const EdgeInsets.all(24),children: [
+    body: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1100),child: Form(key: form,child: ListView(key: const ValueKey('editor-scroll'),padding: const EdgeInsets.all(24),children: [
       const Text('جزئیات محتوا',style: TextStyle(fontSize: 28,fontWeight: FontWeight.w900)),const SizedBox(height: 20),
       field('عنوان فارسی',title,validator: (v) => v == null || v.trim().isEmpty ? 'عنوان لازم است.' : null),
       field('خلاصهٔ فارسی و تألیفی',summary,lines: 4),field('لینک منبع',source,ltr: true,validator: https),

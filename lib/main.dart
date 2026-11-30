@@ -31,7 +31,7 @@ class _NarenjAppState extends State<NarenjApp> {
   Widget build(BuildContext context) => MaterialApp(debugShowCheckedModeBanner: false,
     title: Fa.brand,theme: NarenjTheme.data,locale: const Locale('fa'),
     supportedLocales: const [Locale('fa')],localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    shortcuts: const {SingleActivator(LogicalKeyboardKey.select): ActivateIntent()},
+    shortcuts: {...WidgetsApp.defaultShortcuts,const SingleActivator(LogicalKeyboardKey.select): const ActivateIntent()},
     home: ListenableBuilder(listenable: store,builder: (context,_) {
       if(store.loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
       if(store.error != null) return Scaffold(body: Center(child: Column(mainAxisSize: MainAxisSize.min,children: [
@@ -88,7 +88,7 @@ class _HomeState extends State<Home> {
             Padding(padding: EdgeInsets.symmetric(horizontal: mobile ? 14 : 36),child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
               const SizedBox(height: 12),Wrap(spacing: 8,runSpacing: 8,children: CinemaSection.names.entries.map((e) => ActionChip(label: Text(e.value),avatar: Icon(iconFor(e.key),size: 16),onPressed: () => cinema(e.key))).toList()),
               const SizedBox(height: 8),const Text(Fa.mockNotice,style: TextStyle(fontSize: 10,color: NarenjTheme.muted)),
-              SectionRow(title: Fa.continuing,height: mobile ? 160 : 200,width: mobile ? 190 : 260,
+              SectionRow(title: Fa.continuing,height: mobile ? 176 : 208,width: mobile ? 190 : 260,
                 children: widget.store.catalog.take(4).indexed.map((e) => WideCard(movie: e.$2,progress: .3+e.$1*.08,onTap: () => details(e.$2))).toList()),
               SectionRow(title: Fa.top,height: mobile ? 210 : 220,width: mobile ? 124 : 144,
                 children: widget.store.catalog.take(10).indexed.map((e) => Top10Card(movie: e.$2,rank: e.$1+1,compact: mobile,onTap: () => details(e.$2))).toList()),

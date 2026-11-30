@@ -48,7 +48,8 @@ class PosterArt extends StatelessWidget {
   final Movie movie;
   final double ratio;
   final bool showTitle;
-  const PosterArt({super.key,required this.movie,this.ratio = 2/3,this.showTitle = true});
+  final bool compact;
+  const PosterArt({super.key,required this.movie,this.ratio = 2/3,this.showTitle = true,this.compact = false});
   @override
   Widget build(BuildContext context) => AspectRatio(aspectRatio: ratio,child: DecoratedBox(
     decoration: BoxDecoration(borderRadius: BorderRadius.circular(NarenjTheme.posterRadius),
@@ -59,9 +60,9 @@ class PosterArt extends StatelessWidget {
       child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(NarenjTheme.posterRadius),
         gradient: const LinearGradient(begin: Alignment.topCenter,end: Alignment.bottomCenter,
           colors: [Colors.transparent,Color(0xB8000000)],stops: [.45,1])),
-        child: Align(alignment: Alignment.bottomRight,child: Padding(padding: const EdgeInsets.all(10),
+        child: Align(alignment: Alignment.bottomRight,child: Padding(padding: EdgeInsets.all(compact ? 6 : 10),
           child: showTitle ? Text(movie.title,maxLines: 2,overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13,height: 1.3,fontWeight: FontWeight.w800)) : const SizedBox()))))));
+            style: TextStyle(fontSize: compact ? 10 : 13,height: 1.3,fontWeight: FontWeight.w800)) : const SizedBox()))))));
 }
 class PosterCard extends StatelessWidget {
   final Movie movie;
@@ -70,8 +71,8 @@ class PosterCard extends StatelessWidget {
   final bool tv, autofocus;
   const PosterCard({super.key,required this.movie,this.onTap,this.onFocus,this.ratio = 2/3,this.tv = false,this.autofocus = false});
   @override
-  Widget build(BuildContext context) => FocusCard(onTap: onTap,onFocus: onFocus,tv: tv,autofocus: autofocus,
-    child: PosterArt(movie: movie,ratio: ratio));
+  Widget build(BuildContext context) => AspectRatio(aspectRatio: ratio,child: FocusCard(onTap: onTap,onFocus: onFocus,tv: tv,autofocus: autofocus,
+    child: PosterArt(movie: movie,ratio: ratio,compact: tv)));
 }
 class WideCard extends StatelessWidget {
   final Movie movie;

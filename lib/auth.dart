@@ -67,7 +67,7 @@ class AuthClient extends ChangeNotifier {
   Future<void> logout() async {
     await call('logout');
     _token = null;user = null;
-    await storage.delete(key: 'narenj-session');notifyListeners();
+    try {await storage.delete(key: 'narenj-session');} finally {notifyListeners();}
   }
   @override
   void dispose() {client.close();super.dispose();}

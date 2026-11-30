@@ -23,6 +23,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {SharedPreferences.setMockInitialValues({});FlutterSecureStorage.setMockInitialValues({});});
   setUpAll(() async {
+    final icons = FontLoader('MaterialIcons');
+    icons.addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+    await icons.load();
     final font = FontLoader('Vazirmatn');
     final ByteData data = await rootBundle.load('assets/fonts/Vazirmatn.ttf');
     font.addFont(Future.value(data));
@@ -76,10 +79,10 @@ void main() {
       final data = jsonDecode(request.body) as Map<String,dynamic>;
       if(request.url.queryParameters['action'] == 'otp/request') {
         expect(data['target'],'09123456789');
-        return http.Response(jsonEncode({'id':'challenge-1','expires_in':120}),200);
+        return http.Response(jsonEncode({'id':'challenge-1','expires_in':120}),200,headers:{'content-type':'application/json; charset=utf-8'});
       }
       expect(data['code'],'654321');
-      return http.Response(jsonEncode({'token':'test-token','user':{'id':'1','name':'کاربر','phone':'09123456789'}}),200);
+      return http.Response(jsonEncode({'token':'test-token','user':{'id':'1','name':'کاربر','phone':'09123456789'}}),200,headers:{'content-type':'application/json; charset=utf-8'});
     }));
     addTearDown(auth.dispose);
     await tester.pumpWidget(MaterialApp(home: LoginScreen(auth: auth)));
@@ -120,7 +123,7 @@ void main() {
     await tester.enterText(fields.at(4),'2026-11-29');
     await tester.enterText(fields.at(6),'1');
     await tester.enterText(fields.at(7),'12300000');
-    await tester.ensureVisible(find.text('انتشار در پیش‌نمایش محلی'));
+    await tester.scrollUntilVisible(find.text('انتشار در پیش‌نمایش محلی'),300,scrollable: find.descendant(of:find.byKey(const ValueKey('editor-scroll')),matching:find.byType(Scrollable)).first);
     await tester.tap(find.text('انتشار در پیش‌نمایش محلی'));
     await tester.pumpAndSettle();
     expect(find.byType(AdminScreen),findsOneWidget);
