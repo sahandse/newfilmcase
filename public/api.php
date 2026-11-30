@@ -53,35 +53,6 @@ try {
     if($route==='facets'&&$method==='GET')reply((new Browse($catalog))->facets());
     if($route==='home'&&$method==='GET')reply(['latest'=>$catalog->list('', '',1,false,['limit'=>12])['items'],'movies'=>$catalog->list('movie','',1,false,['limit'=>12])['items'],'series'=>$catalog->list('series','',1,false,['limit'=>12])['items'],'dubbed'=>$catalog->list('','',1,false,['language'=>'dubbed','sort'=>'updated','limit'=>12])['items'],'episodes'=>$catalog->list('episode','',1,false,['sort'=>'updated','limit'=>12])['items']]);
     if($route==='title'&&$method==='GET')reply($catalog->detail((int)($_GET['id']??0)));
-    if($route==='narenj/home'&&$method==='GET'){
-        $canonicals=[
-            ['id'=>'film-1','title'=>'شب‌های سرد','genre'=>'درام','color'=>'#ff6a00','rating'=>8.4,'synopsis'=>'زنی که پس از ده سال به شهر کودکی‌اش برمی‌گردد و با رازی قدیمی روبه‌رو می‌شود.','continue_progress'=>0.38,'is_series'=>true,'seasons_count'=>2],
-            ['id'=>'film-2','title'=>'ردپای آبی','genre'=>'هیجان','color'=>'#1e6bff','rating'=>7.9,'synopsis'=>'تعقیبی نفس‌گیر در بندری که هیچ‌کس در آن اسم واقعی‌اش را نمی‌گوید.','continue_progress'=>0.55,'is_series'=>false],
-            ['id'=>'film-3','title'=>'باغ آینه','genre'=>'عاشقانه','color'=>'#e0457b','rating'=>8.1,'synopsis'=>'دو غریبه، یک باغ قدیمی و نامه‌هایی که هرگز ارسال نشدند.','continue_progress'=>0.22,'is_series'=>false],
-            ['id'=>'film-4','title'=>'پایتخت ۷','genre'=>'کمدی','color'=>'#ffb703','rating'=>7.6,'synopsis'=>'ماجراهای تازه یک خانواده شلوغ در یک ماه پر از اتفاق.','continue_progress'=>0.80,'is_series'=>true,'seasons_count'=>7],
-            ['id'=>'film-5','title'=>'سیاره تنها','genre'=>'علمی‌تخیلی','color'=>'#7c3aed','rating'=>8.7,'synopsis'=>'آخرین ایستگاه فضایی سیگنالی از زمین می‌گیرد؛ سیگنالی که نباید وجود داشته باشد.','continue_progress'=>0.0,'is_series'=>true,'seasons_count'=>2],
-            ['id'=>'film-6','title'=>'کوچه رازها','genre'=>'معمایی','color'=>'#10b981','rating'=>8.0,'synopsis'=>'کارآگاهی بازنشسته، یک پرونده بسته‌شده و یک کوچه بن‌بست.','continue_progress'=>0.0,'is_series'=>false],
-            ['id'=>'film-7','title'=>'بادبان','genre'=>'ماجرایی','color'=>'#06b6d4','rating'=>7.8,'synopsis'=>'سفری دریایی برای یافتن گنجی که شاید فقط افسانه باشد.','continue_progress'=>0.0,'is_series'=>false],
-            ['id'=>'film-8','title'=>'آخرین ایستگاه','genre'=>'درام','color'=>'#ef4444','rating'=>8.2,'synopsis'=>'یک شب، یک قطار و تصمیمی که زندگی چند نفر را عوض می‌کند.','continue_progress'=>0.0,'is_series'=>false],
-        ];
-        reply([
-            'ok'=>true,
-            'app'=>'نارنج',
-            'hero'=>$canonicals[0],
-            'continue_watching'=>array_slice($canonicals,0,4),
-            'top_10'=>$canonicals,
-            'latest'=>$canonicals,
-            'popular'=>array_reverse($canonicals),
-            'community'=>[
-                ['title'=>'گفتگوی داغ: پایان «شب‌های سرد»','body'=>'۲٬۴۰۰ نظر امروز؛ شما پایان داستان را چطور دیدید؟'],
-                ['title'=>'نقد برتر هفته','body'=>'نقد جامع کاربری با سطح طلایی','badge'=>'gold'],
-                ['title'=>'بج‌های شما','body'=>'تماشاگر','badges'=>['bronze','silver','gold']]
-            ]
-        ]);
-    }
-    if($route==='narenj/catalog'&&$method==='GET'){
-        reply(['ok'=>true,'items'=>$catalog->list((string)($_GET['kind']??''),(string)($_GET['q']??''),1,false,['limit'=>24])['items']]);
-    }
     if($route==='boxoffice'&&$method==='GET')reply($cinemaFeed->boxOffice(!empty($_GET['refresh'])));
     if($route==='calendar'&&$method==='GET')reply($cinemaFeed->calendar(!empty($_GET['refresh'])));
     if($route==='news'&&$method==='GET')reply($cinemaFeed->news((string)($_GET['filter']??'all'),!empty($_GET['refresh'])));
