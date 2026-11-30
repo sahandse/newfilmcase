@@ -3,9 +3,9 @@
 روی `start-filmcase.cmd` دوبار کلیک کنید. PHP نصب‌شده روی ویندوز استفاده می‌شود و پنل در مرورگر باز می‌شود.
 
 - وب: http://localhost:8080/
-- مدیریت: http://localhost:8080/#admin
-- ایمیل مدیر: sahand@filmcase.local
-- رمز اولیه در پیام تحویل آمده است.
+- مدیریت: http://localhost:8080/#admin (یا http://127.0.0.1:8000/admin)
+- ایمیل مدیر (نام کاربری): sahand@filmcase.local
+- رمز عبور مدیر: sahand123456
 
 سورس قابل ویرایش:
 
