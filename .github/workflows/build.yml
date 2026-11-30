@@ -1,12 +1,42 @@
-name: ساخت نارنج
+name: Narenj preview
 on:
   push:
-    branches: [main]
+    branches: [main, 'feat/**']
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: narenj-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  build:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+      - run: bash scripts/bootstrap.sh
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test --update-goldens
+      - name: Build web
+        run: flutter build web --release --base-href /newfilmcase/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: narenj-rendered-screens
+          path: test/goldens
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: narenj-web
+          path: build/web
+          if-no-files-found: error
+  android:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -17,26 +47,21 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.50.1'
           channel: stable
           cache: true
-      - name: ایجاد پوسته پلتفرم‌ها
-        run: |
-          cp pubspec.yaml /tmp/narenj-pubspec.yaml
-          flutter create --platforms=android,web --org ir.narenj --project-name narenj .
-          cp /tmp/narenj-pubspec.yaml pubspec.yaml
-          sed -i 's/android:label="narenj"/android:label="نارنج"/' android/app/src/main/AndroidManifest.xml
-          flutter pub get
-      - name: ساخت APK نصب اولیه
+      - run: bash scripts/bootstrap.sh
+      - name: Build phone preview
         run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
         with:
           name: narenj-android-preview
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
-      - name: ساخت وب
-        run: flutter build web --release --base-href /newfilmcase/
+      - name: Build TV preview
+        run: flutter build apk --debug --dart-define=TV=true
       - uses: actions/upload-artifact@v4
         with:
-          name: narenj-web
-          path: build/web
+          name: narenj-tv-preview
+          path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error

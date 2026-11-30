@@ -1,74 +1,156 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'theme.dart';
 import 'catalog.dart';
 import 'components.dart';
 import 'fa.dart';
 import 'screens.dart';
-import 'player.dart';
+import 'store.dart';
 
-void main() => runApp(const NarenjApp());
-class NarenjApp extends StatelessWidget {
-  const NarenjApp({super.key});
+void main(List<String> args) => runApp(NarenjApp(tv: const bool.fromEnvironment('TV') || args.contains('--tv')));
+class NarenjApp extends StatefulWidget {
+  final NarenjStore? store;
+  final bool tv;
+  const NarenjApp({super.key,this.store,this.tv = const bool.fromEnvironment('TV')});
+  @override
+  State<NarenjApp> createState() => _NarenjAppState();
+}
+class _NarenjAppState extends State<NarenjApp> {
+  late final store = widget.store ?? NarenjStore();
+  @override
+  void initState() {super.initState();store.load();}
+  @override
+  void dispose() {if(widget.store == null) store.dispose();super.dispose();}
   @override
   Widget build(BuildContext context) => MaterialApp(debugShowCheckedModeBanner: false,
-    title: 'نارنج',theme: NarenjTheme.data,locale: const Locale('fa'),
+    title: Fa.brand,theme: NarenjTheme.data,locale: const Locale('fa'),
     supportedLocales: const [Locale('fa')],localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    home: const Home());
+    shortcuts: const {SingleActivator(LogicalKeyboardKey.select): ActivateIntent()},
+    home: ListenableBuilder(listenable: store,builder: (context,_) {
+      if(store.loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      if(store.error != null) return Scaffold(body: Center(child: Column(mainAxisSize: MainAxisSize.min,children: [
+        Text(store.error!),FilledButton(onPressed: store.load,child: const Text('تلاش دوباره'))])));
+      if(store.catalog.isEmpty) return const Scaffold(body: Center(child: Text('هنوز اثری ثبت نشده است.')));
+      return widget.tv ? TvHome(store: store) : Home(store: store);
+    }));
 }
 class Home extends StatefulWidget {
-  const Home({super.key});
+  final NarenjStore store;
+  const Home({super.key,required this.store});
   @override
   State<Home> createState() => _HomeState();
 }
 class _HomeState extends State<Home> {
-  Movie selected = movies.first;
-  void details(Movie movie) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => Scaffold(
-    appBar: AppBar(title: Text(movie.title)),body: ListView(padding: const EdgeInsets.all(20),children: [
-      SizedBox(height: 320,child: PosterCard(movie: movie)),const SizedBox(height: 20),
-      Text(movie.synopsis),Chip(label: Text(movie.genre)),
-      FilledButton(onPressed: () => Navigator.push(context,MaterialPageRoute<void>(builder: (_) => PlayerScreen(title: movie.title,sources: const {}))),child: const Text('پخش قسمت ۱')),
-    ]))));
+  int tab = 0;
+  String filter = Fa.all;
+  void details(Movie movie) => openDetails(context,movie,widget.store);
+  void navigate(int index) => setState(() => tab = index);
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
-    const tv = bool.fromEnvironment('TV');
-    final mobile = constraints.maxWidth < 600;
-    return Scaffold(bottomNavigationBar: !tv ? NavigationBar(backgroundColor: const Color(0xEE101014),
-      selectedIndex: 0,onDestinationSelected: (index) {
-        if(index == 0) return;
-        if(index == 2) {showSearch<Movie?>(context: context,delegate: MovieSearch());return;}
-        Navigator.push(context,MaterialPageRoute<void>(builder: (_) => ExtraScreen(['خانه','دسته‌ها','جستجو','جامعه','پروفایل'][index])));
-      },destinations: const [
-        NavigationDestination(icon: Icon(Icons.home_outlined),label: Fa.home),
-        NavigationDestination(icon: Icon(Icons.grid_view),label: Fa.categories),
-        NavigationDestination(icon: Icon(Icons.search),label: Fa.search),
-        NavigationDestination(icon: Icon(Icons.forum_outlined),label: Fa.community),
-        NavigationDestination(icon: Icon(Icons.person_outline),label: Fa.profile),
-      ]) : null,appBar: AppBar(title: const Text('نارنج',style: TextStyle(color: NarenjTheme.orange,fontWeight: FontWeight.w900)),
-      actions: [IconButton(onPressed: () => showSearch<Movie?>(context: context,delegate: MovieSearch()),icon: const Icon(Icons.search))]),
-      body: Row(children: [if(tv) const NavigationRail(destinations: [
-        NavigationRailDestination(icon: Icon(Icons.home),label: Text(Fa.home)),
-        NavigationRailDestination(icon: Icon(Icons.search),label: Text(Fa.search)),
-      ],selectedIndex: 0),Expanded(child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1100),
-        child: ListView(padding: EdgeInsets.all(mobile ? 14 : 36),children: [
-          HeroBanner(movie: selected,height: mobile ? 300 : tv ? 260 : 430,onWatch: () => details(selected)),
-          if(!tv) SectionRow(title: Fa.continuing,height: 140,width: mobile ? 190 : 260,
-            children: movies.take(4).map((m) => WideCard(movie: m,onTap: () => details(m))).toList()),
-          if(!tv) SectionRow(title: Fa.top,children: List.generate(movies.length,(i) => Top10Card(movie: movies[i],rank: i+1,onTap: () => details(movies[i])))),
-          for(final title in tv ? [Fa.latest,'پرطرفدار'] : [Fa.latest]) SectionRow(title: title,
-            height: tv ? 180 : 240,width: tv ? 110 : mobile ? 106 : 150,
-            children: movies.map((m) => PosterCard(movie: m,onTap: () => details(m),onFocus: () => setState(() => selected = m))).toList()),
-        ]))))]));
+    final mobile = constraints.maxWidth < 700;
+    final catalog = widget.store.catalog.where((m) => filter == Fa.all || m.type == filter).toList();
+    final hero = catalog.isEmpty ? widget.store.catalog.first : catalog.first;
+    return Scaffold(extendBody: true,
+      bottomNavigationBar: mobile ? ClipRect(child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 10,sigmaY: 10),
+        child: ColoredBox(color: const Color(0xEE101014),child: SafeArea(top: false,child: NavigationBar(height: 66,
+          selectedIndex: tab,onDestinationSelected: navigate,destinations: const [
+            NavigationDestination(icon: Icon(Icons.home_outlined),label: Fa.home),
+            NavigationDestination(icon: Icon(Icons.grid_view),label: Fa.categories),
+            NavigationDestination(icon: Icon(Icons.search),label: Fa.search),
+            NavigationDestination(icon: Icon(Icons.forum_outlined),label: Fa.community),
+            NavigationDestination(icon: Icon(Icons.person_outline),label: Fa.profile),
+          ]))))) : null,
+      body: SafeArea(bottom: false,child: Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 1100),
+        child: Column(children: [
+          if(!mobile && tab != 0) desktopNav(),
+          Expanded(child: tab == 0 ? ListView(padding: EdgeInsets.only(bottom: mobile ? 110 : 36),children: [
+            if(mobile) Padding(padding: const EdgeInsets.fromLTRB(14,14,14,6),child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [const Brand(),IconButton(tooltip: Fa.search,onPressed: () => navigate(2),icon: const Icon(Icons.search))])),
+            if(mobile) Padding(padding: const EdgeInsets.symmetric(horizontal: 14),child: SingleChildScrollView(scrollDirection: Axis.horizontal,
+              child: Row(spacing: 6,children: Fa.filters.map((v) => ChoiceChip(label: Text(v),selected: filter == v,
+                onSelected: (_) => setState(() => filter = v))).toList()))),
+            Stack(children: [
+              Padding(padding: EdgeInsets.symmetric(horizontal: mobile ? 14 : 0),child: HeroBanner(movie: hero,
+                height: mobile ? 300 : 430,mobile: mobile,onWatch: () => details(hero),
+                onSave: () => widget.store.toggle(hero),saved: widget.store.saved.contains(hero.id))),
+              if(!mobile) desktopNav(),
+            ]),
+            Padding(padding: EdgeInsets.symmetric(horizontal: mobile ? 14 : 36),child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
+              const SizedBox(height: 8),const Text(Fa.mockNotice,style: TextStyle(fontSize: 10,color: NarenjTheme.muted)),
+              SectionRow(title: Fa.continuing,height: mobile ? 160 : 200,width: mobile ? 190 : 260,
+                children: widget.store.catalog.take(4).indexed.map((e) => WideCard(movie: e.$2,progress: .3+e.$1*.08,onTap: () => details(e.$2))).toList()),
+              SectionRow(title: Fa.top,height: mobile ? 210 : 220,width: mobile ? 124 : 144,
+                children: widget.store.catalog.take(10).indexed.map((e) => Top10Card(movie: e.$2,rank: e.$1+1,compact: mobile,onTap: () => details(e.$2))).toList()),
+              SectionRow(title: Fa.latest,height: mobile ? 210 : 280,width: mobile ? 106 : 150,
+                children: catalog.map((m) => Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
+                  PosterCard(movie: m,onTap: () => details(m)),const SizedBox(height: 6),
+                  Text('${m.genre} • ★ ${Fa.number(m.rating)}',style: const TextStyle(fontSize: 11,color: NarenjTheme.muted)),
+                ])).toList()),
+              if(catalog.isEmpty) const Text('اثری در این دسته پیدا نشد.'),
+              const SizedBox(height: 18),const Text('جامعه نارنج',style: TextStyle(fontSize: 16,fontWeight: FontWeight.w900)),
+              CommunityCards(onOpen: () => navigate(3)),
+            ])),
+          ]) : FeatureBody(tab: tab,store: widget.store,onMovie: details)),
+        ])))));
   });
+  Widget desktopNav() => Container(height: 72,padding: const EdgeInsets.symmetric(horizontal: 36),
+    decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter,end: Alignment.bottomCenter,
+      colors: [Color(0xAA000000),Colors.transparent])),
+    child: Row(spacing: 14,children: [
+      const Brand(),
+      for(final item in [Fa.home,Fa.movie,Fa.series,Fa.animation,Fa.community]) TextButton(
+        style: TextButton.styleFrom(backgroundColor: Colors.transparent,padding: const EdgeInsets.symmetric(horizontal: 6),
+          foregroundColor: (item == Fa.home && tab == 0 && filter == Fa.all) || item == filter ? NarenjTheme.orange : NarenjTheme.text),
+        onPressed: () => setState(() {if(item == Fa.community) {tab = 3;} else {tab = 0;filter = item == Fa.home ? Fa.all : item;}}),child: Text(item)),
+      const Spacer(),IconButton(tooltip: Fa.search,onPressed: () => navigate(2),icon: const Icon(Icons.search)),
+      IconButton(tooltip: Fa.profile,onPressed: () => navigate(4),icon: const CircleAvatar(radius: 17,
+        backgroundColor: NarenjTheme.orange,child: Icon(Icons.person,color: Colors.white,size: 20))),
+    ]));
 }
-class MovieSearch extends SearchDelegate<Movie?> {
-  MovieSearch():super(searchFieldLabel: Fa.search);
+class TvHome extends StatefulWidget {
+  final NarenjStore store;
+  const TvHome({super.key,required this.store});
   @override
-  List<Widget> buildActions(BuildContext context) => [IconButton(onPressed: () => query = '',icon: const Icon(Icons.clear))];
+  State<TvHome> createState() => _TvHomeState();
+}
+class _TvHomeState extends State<TvHome> {
+  late Movie selected = widget.store.catalog.first;
   @override
-  Widget buildLeading(BuildContext context) => BackButton(onPressed: () => close(context,null));
-  @override
-  Widget buildResults(BuildContext context) => buildSuggestions(context);
-  @override
-  Widget buildSuggestions(BuildContext context) => ListView(children: movies.where((m) => m.title.contains(query)).map((m) => ListTile(title: Text(m.title),subtitle: Text(m.genre),onTap: () => close(context,m))).toList());
+  Widget build(BuildContext context) => Scaffold(body: SafeArea(child: Padding(padding: const EdgeInsets.all(20),
+    child: Row(children: [
+      SizedBox(width: 72,child: Column(children: [
+        const Brand(),const SizedBox(height: 24),
+        for(final item in [(Icons.home,Fa.home),(Icons.search,Fa.search),(Icons.grid_view,Fa.categories),
+          (Icons.forum_outlined,Fa.community),(Icons.person_outline,Fa.profile)]) Padding(padding: const EdgeInsets.only(bottom: 12),
+            child: IconButton(tooltip: item.$2,iconSize: 26,onPressed: () {
+              if(item.$2 == Fa.home) return;
+              final tab = [Fa.home,Fa.categories,Fa.search,Fa.community,Fa.profile].indexOf(item.$2);
+              Navigator.push(context,MaterialPageRoute<void>(builder: (_) => Scaffold(appBar: AppBar(title: Text(item.$2)),
+                body: FeatureBody(tab: tab,store: widget.store,onMovie: (m) => openDetails(context,m,widget.store)))));
+            },icon: Icon(item.$1))),
+      ])),
+      const SizedBox(width: 16),Expanded(child: LayoutBuilder(builder: (context,box) {
+        final heroHeight = box.maxHeight * .47;
+        final rowHeight = (box.maxHeight-heroHeight)/2;
+        final posterHeight = (rowHeight-44).clamp(42.0,200.0);
+        final width = posterHeight*2/3;
+        return Column(children: [
+          SizedBox(height: heroHeight,child: HeroBanner(movie: selected,height: heroHeight,tv: true,
+            onWatch: () => openDetails(context,selected,widget.store))),
+          for(final entry in [Fa.latest,Fa.popular].indexed) SizedBox(height: rowHeight,child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
+            Text(entry.$2,style: const TextStyle(fontSize: 18,fontWeight: FontWeight.w900)),
+            Expanded(child: ListView.separated(scrollDirection: Axis.horizontal,padding: const EdgeInsets.symmetric(horizontal: 8,vertical: 8),
+              clipBehavior: Clip.none,itemCount: widget.store.catalog.length,
+              separatorBuilder: (_,i) => const SizedBox(width: 16),itemBuilder: (_,i) {
+                final m = widget.store.catalog[(i+entry.$1*3)%widget.store.catalog.length];
+                return Align(alignment: Alignment.topCenter,child: SizedBox(width: width,child: PosterCard(movie: m,tv: true,
+                  autofocus: i == 0 && entry.$1 == 0,onTap: () => openDetails(context,m,widget.store),
+                  onFocus: () => setState(() => selected = m))));
+              })),
+          ])),
+        ]);
+      })),
+    ]))));
 }

@@ -1,15 +1,27 @@
 import 'package:flutter/material.dart';
 
+class Episode {
+  final int number, minutes;
+  final String title;
+  final Map<String, Uri> sources;
+  const Episode(this.number, this.title, this.minutes, {this.sources = const {}});
+}
 class Movie {
-  final String id, title, genre, synopsis;
+  final String id, title, genre, synopsis, type;
   final Color color;
   final double rating;
-  const Movie(this.id, this.title, this.genre, this.color, this.rating, this.synopsis);
+  final int year;
+  final List<Episode> episodes;
+  final Map<String, Uri> sources;
+  const Movie(this.id, this.title, this.genre, this.color, this.rating, this.synopsis,
+    {this.type = 'فیلم', this.year = 2026, this.episodes = const [], this.sources = const {}});
   factory Movie.fromOmdb(Map<String, dynamic> json) => Movie(
-    json['imdbID'] as String, json['Title'] as String,
-    json['Genre'] as String? ?? '', const Color(0xFFFF6A00),
+    '${json['imdbID'] ?? ''}', '${json['Title'] ?? ''}',
+    json['Genre'] == 'N/A' ? '' : '${json['Genre'] ?? ''}', const Color(0xFFFF6A00),
     double.tryParse('${json['imdbRating']}') ?? 0,
-    json['Plot'] as String? ?? '');
+    json['Plot'] == 'N/A' ? '' : '${json['Plot'] ?? ''}',
+    type: json['Type'] == 'series' ? 'سریال' : 'فیلم',
+    year: int.tryParse('${json['Year']}'.split('–').first) ?? 0);
 }
 abstract interface class CatalogRepository {
   Future<List<Movie>> fetch();
@@ -18,13 +30,21 @@ class MockCatalogRepository implements CatalogRepository {
   @override
   Future<List<Movie>> fetch() async => movies;
 }
+// Production adapters return the same Movie model. OMDb supplies metadata,
+// never streaming URLs, episode rights, SMS authentication or subscriptions.
+const sampleEpisodes = [
+  Episode(1,'سیگنال ناشناس',44), Episode(2,'آن سوی زمین',45),
+  Episode(3,'مدار خاموش',46), Episode(4,'آخرین پیام',47), Episode(5,'بازگشت',48),
+];
 const movies = [
-  Movie('mock-1','شب‌های سرد','درام',Color(0xFFFF6A00),8.4,'زنی پس از ده سال به شهر کودکی‌اش برمی‌گردد و با رازی قدیمی روبه‌رو می‌شود.'),
-  Movie('mock-2','ردپای آبی','هیجان',Color(0xFF1E6BFF),7.9,'تعقیبی نفس‌گیر در بندری که هیچ‌کس اسم واقعی‌اش را نمی‌گوید.'),
+  Movie('mock-1','شب‌های سرد','درام',Color(0xFFFF6A00),8.4,'زنی که پس از ده سال به شهر کودکی‌اش برمی‌گردد و با رازی قدیمی روبه‌رو می‌شود.'),
+  Movie('mock-2','ردپای آبی','هیجان',Color(0xFF1E6BFF),7.9,'تعقیبی نفس‌گیر در بندری که هیچ‌کس در آن اسم واقعی‌اش را نمی‌گوید.'),
   Movie('mock-3','باغ آینه','عاشقانه',Color(0xFFE0457B),8.1,'دو غریبه، یک باغ قدیمی و نامه‌هایی که هرگز ارسال نشدند.'),
-  Movie('mock-4','پایتخت ۷','کمدی',Color(0xFFFFB703),7.6,'ماجراهای تازه یک خانواده شلوغ.'),
-  Movie('mock-5','سیاره تنها','علمی‌تخیلی',Color(0xFF7C3AED),8.7,'آخرین ایستگاه فضایی سیگنالی از زمین می‌گیرد.'),
-  Movie('mock-6','کوچه رازها','معمایی',Color(0xFF10B981),8,'کارآگاهی بازنشسته و یک پرونده بسته‌شده.'),
-  Movie('mock-7','بادبان','ماجرایی',Color(0xFF06B6D4),7.8,'سفری دریایی برای یافتن گنج.'),
-  Movie('mock-8','آخرین ایستگاه','درام',Color(0xFFEF4444),8.2,'یک شب، یک قطار و تصمیمی بزرگ.'),
+  Movie('mock-4','پایتخت ۷','کمدی',Color(0xFFFFB703),7.6,'ماجراهای تازه یک خانواده شلوغ در یک ماه پر از اتفاق.',type: 'سریال',episodes: sampleEpisodes),
+  Movie('mock-5','سیاره تنها','علمی‌تخیلی',Color(0xFF7C3AED),8.7,'آخرین ایستگاه فضایی سیگنالی از زمین می‌گیرد؛ سیگنالی که نباید وجود داشته باشد.',type: 'سریال',episodes: sampleEpisodes),
+  Movie('mock-6','کوچه رازها','معمایی',Color(0xFF10B981),8.0,'کارآگاهی بازنشسته، یک پرونده بسته‌شده و یک کوچه بن‌بست.',type: 'سریال',episodes: sampleEpisodes),
+  Movie('mock-7','بادبان','ماجرایی',Color(0xFF06B6D4),7.8,'سفری دریایی برای یافتن گنجی که شاید فقط افسانه باشد.',type: 'انیمیشن'),
+  Movie('mock-8','آخرین ایستگاه','درام',Color(0xFFEF4444),8.2,'یک شب، یک قطار و تصمیمی که زندگی چند نفر را عوض می‌کند.'),
+  Movie('mock-9','دوست کوچک','خانوادگی',Color(0xFFF97316),8.0,'دوستی یک کودک و پرنده‌ای کوچک در سفری به خانه.',type: 'کودک'),
+  Movie('mock-10','شهر ابری','فانتزی',Color(0xFF64748B),8.3,'شهری بالای ابرها و دری که تنها با یک قصه باز می‌شود.',type: 'انیمیشن'),
 ];
