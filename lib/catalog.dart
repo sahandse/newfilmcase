@@ -4,7 +4,9 @@ class Episode {
   final int number, minutes;
   final String title;
   final Map<String, Uri> sources;
-  const Episode(this.number, this.title, this.minutes, {this.sources = const {}});
+  final Map<String,String> captions;
+  final Duration? introEnd;
+  const Episode(this.number, this.title, this.minutes, {this.sources = const {},this.captions = const {},this.introEnd});
 }
 class Movie {
   final String id, title, genre, synopsis, type;
@@ -13,8 +15,10 @@ class Movie {
   final int year;
   final List<Episode> episodes;
   final Map<String, Uri> sources;
+  final Map<String,String> captions;
+  final Duration? introEnd;
   const Movie(this.id, this.title, this.genre, this.color, this.rating, this.synopsis,
-    {this.type = 'فیلم', this.year = 2026, this.episodes = const [], this.sources = const {}});
+    {this.type = 'فیلم', this.year = 2026, this.episodes = const [], this.sources = const {},this.captions = const {},this.introEnd});
   factory Movie.fromOmdb(Map<String, dynamic> json) => Movie(
     '${json['imdbID'] ?? ''}', '${json['Title'] ?? ''}',
     json['Genre'] == 'N/A' ? '' : '${json['Genre'] ?? ''}', const Color(0xFFFF6A00),

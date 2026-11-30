@@ -14,7 +14,8 @@ void openPlayer(BuildContext context,Movie movie,{int episode = 0}) {
   Navigator.of(context).push(MaterialPageRoute<void>(builder: (playerContext) => PlayerScreen(
     title: episodes.isEmpty ? movie.title : '${movie.title} • قسمت ${Fa.number(episode+1)}',
     sources: episodes.isEmpty ? movie.sources : episodes[episode].sources,
-    introEnd: const Duration(seconds: 60),
+    captions: episodes.isEmpty ? movie.captions : episodes[episode].captions,
+    introEnd: episodes.isEmpty ? movie.introEnd : episodes[episode].introEnd,
     next: episodes.isNotEmpty && episode+1 < episodes.length ? () {
       Navigator.pop(playerContext);
       openPlayer(context,movie,episode: episode+1);
