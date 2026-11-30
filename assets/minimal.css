@@ -2007,3 +2007,77 @@ dialog::backdrop {
   background: rgba(0, 0, 0, 0.82) !important;
   backdrop-filter: blur(8px) !important;
 }
+
+/* ==========================================================================
+   All Web Pages UI/UX Polish: Filters, Detail, Box Office, Calendar, News, Library
+   ========================================================================== */
+
+/* 1. Sticky Glass Filter Bar (Movies, Series, Search) */
+.filters,
+.catalog-filters {
+  position: sticky !important;
+  top: 74px !important;
+  z-index: 25 !important;
+  background: rgba(20, 20, 24, 0.85) !important;
+  backdrop-filter: blur(16px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 16px !important;
+  padding: 14px 18px !important;
+  margin-bottom: 24px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35) !important;
+}
+body.light .filters,
+body.light .catalog-filters {
+  background: rgba(255, 255, 255, 0.88) !important;
+  border-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Loading Shimmer */
+@keyframes shimmerPulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.loading {
+  animation: shimmerPulse 1.4s ease-in-out infinite !important;
+}
+
+/* 2. Detail Page Cast & Version Cards */
+.cast-card img,
+.person-chip img {
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  border: 2px solid rgba(245, 158, 11, 0.3) !important;
+}
+
+/* 3. Box Office Top 3 Podium Accents */
+.bo-lb-row:nth-child(1) {
+  border-inline-start: 4px solid #f59e0b !important;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.08), transparent 60%) !important;
+}
+.bo-lb-row:nth-child(2) {
+  border-inline-start: 4px solid #94a3b8 !important;
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.07), transparent 60%) !important;
+}
+.bo-lb-row:nth-child(3) {
+  border-inline-start: 4px solid #d97706 !important;
+  background: linear-gradient(90deg, rgba(217, 119, 6, 0.07), transparent 60%) !important;
+}
+
+/* 4. Cinema News Featured First Card & Calendar Cards */
+@media (min-width: 900px) {
+  .news-grid .news-card:first-child {
+    grid-column: span 2 !important;
+    border-color: rgba(245, 158, 11, 0.3) !important;
+  }
+}
+.calendar-card,
+.news-card {
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease !important;
+}
+.calendar-card:hover,
+.news-card:hover {
+  transform: translateY(-4px) !important;
+  border-color: rgba(245, 158, 11, 0.38) !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45) !important;
+}
