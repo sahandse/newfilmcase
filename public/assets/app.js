@@ -3102,11 +3102,20 @@ window.addEventListener("hashchange", () => {
   window.scrollTo(0, 0);
 });
 const topbarEl = document.querySelector(".topbar");
-if (topbarEl) {
-  const syncTopbarScroll = () => topbarEl.classList.toggle("scrolled", window.scrollY > 40);
-  window.addEventListener("scroll", syncTopbarScroll, { passive: true });
-  syncTopbarScroll();
-}
+const backTopBtn = document.createElement("button");
+backTopBtn.id = "back-to-top";
+backTopBtn.type = "button";
+backTopBtn.setAttribute("aria-label", "بازگشت به بالا");
+backTopBtn.innerHTML = icon("chevron");
+backTopBtn.querySelector("svg")?.setAttribute("style", "transform: rotate(90deg); width: 20px; height: 20px;");
+backTopBtn.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
+document.body.appendChild(backTopBtn);
+const syncScrollUi = () => {
+  if (topbarEl) topbarEl.classList.toggle("scrolled", window.scrollY > 40);
+  backTopBtn.classList.toggle("visible", window.scrollY > 500);
+};
+window.addEventListener("scroll", syncScrollUi, { passive: true });
+syncScrollUi();
 try {
   session = await api("session");
 } catch (error) {

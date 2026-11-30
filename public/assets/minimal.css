@@ -2286,3 +2286,56 @@ body[data-page="title"] .shelf {
   margin-inline: auto !important;
   padding-inline: 5% !important;
 }
+
+/* ==========================================================================
+   Horizontal Rail Fade Edges, Hover Arrows & Back-to-Top Button
+   ========================================================================== */
+.poster-rail {
+  -webkit-mask-image: linear-gradient(to left, transparent 0%, #000 3%, #000 97%, transparent 100%) !important;
+  mask-image: linear-gradient(to left, transparent 0%, #000 3%, #000 97%, transparent 100%) !important;
+}
+
+.shelf .rail-controls button {
+  opacity: 0.45 !important;
+  backdrop-filter: blur(10px) !important;
+  transition: opacity 0.25s ease, transform 0.2s ease, background 0.2s ease !important;
+}
+.shelf:hover .rail-controls button {
+  opacity: 1 !important;
+}
+.shelf .rail-controls button:hover {
+  transform: scale(1.08) !important;
+  background: rgba(245, 158, 11, 0.22) !important;
+  border-color: rgba(245, 158, 11, 0.5) !important;
+}
+
+#back-to-top {
+  position: fixed !important;
+  bottom: 84px !important;
+  inset-inline-end: 24px !important;
+  z-index: 45 !important;
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 50% !important;
+  border: 1px solid rgba(245, 158, 11, 0.35) !important;
+  background: rgba(20, 20, 24, 0.85) !important;
+  backdrop-filter: blur(12px) !important;
+  color: #f59e0b !important;
+  display: grid !important;
+  place-items: center !important;
+  cursor: pointer !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(12px) !important;
+  transition: opacity 0.25s ease, transform 0.25s ease, background 0.2s ease !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5) !important;
+}
+#back-to-top.visible {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transform: translateY(0) !important;
+}
+#back-to-top:hover {
+  background: #f59e0b !important;
+  color: #09090b !important;
+}
