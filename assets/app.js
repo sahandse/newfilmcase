@@ -282,7 +282,29 @@ async function home(gen) {
   const rawGenres = (f.genre||[]);
   const faGenres = rawGenres.filter(g => /[\u0600-\u06FF]/.test(g));
   const genres = (faGenres.length ? faGenres : (rawGenres.length ? rawGenres : defaultFaGenres)).slice(0, 14);
-  const genreRails=genres.slice(0,3).map(genre=>({genre,items:d.latest.filter(t=>String(t.genre||"").split(",").map(x=>x.trim()).includes(genre))})).filter(row=>row.items.length>=4);
+  const genreAliases = {
+    "اکشن": ["اکشن", "action"],
+    "درام": ["درام", "drama"],
+    "کمدی": ["کمدی", "comedy"],
+    "جنایی": ["جنایی", "crime"],
+    "هیجان انگیز": ["هیجان انگیز", "thriller"],
+    "علمی و تخیلی": ["علمی و تخیلی", "sci-fi"],
+    "انیمیشن": ["انیمیشن", "animation"],
+    "ترسناک": ["ترسناک", "horror"],
+    "عاشقانه": ["عاشقانه", "romance"],
+    "ماجراجویی": ["ماجراجویی", "adventure"],
+    "فانتزی": ["فانتزی", "fantasy"],
+    "مستند": ["مستند", "documentary"]
+  };
+  const allPool = [...new Map([...(d.latest||[]), ...(d.movies||[]), ...(d.series||[]), ...(d.dubbed||[]), ...(top.items||[])].map(t => [t.id, t])).values()];
+  const genreRails = genres.slice(0, 10).map(genre => {
+    const keys = genreAliases[genre] || [genre.toLowerCase()];
+    const items = allPool.filter(t => {
+      const gList = String(t.genre || "").toLowerCase().split(",").map(x => x.trim());
+      return keys.some(k => gList.includes(k));
+    });
+    return { genre, items };
+  }).filter(row => row.items.length >= 1);
   root.innerHTML=(d.latest.length?hero(d.latest[0]):empty("هنوز اثری اضافه نشده","فیلم‌ها و سریال‌ها پس از انتشار در اینجا نمایش داده می‌شوند."))+
     (genres.length?'<nav class="genre-shortcuts" aria-label="ژانرها">'+genres.map(g=>'<a href="#movies?genre='+encodeURIComponent(g)+'">'+esc(g)+'</a>').join("")+'</nav>':'')+
     `<nav class="cinema-hub-nav" aria-label="بخش‌های سینمایی">
