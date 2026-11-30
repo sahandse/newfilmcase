@@ -3053,6 +3053,12 @@ window.addEventListener("hashchange", () => {
   render();
   window.scrollTo(0, 0);
 });
+const topbarEl = document.querySelector(".topbar");
+if (topbarEl) {
+  const syncTopbarScroll = () => topbarEl.classList.toggle("scrolled", window.scrollY > 40);
+  window.addEventListener("scroll", syncTopbarScroll, { passive: true });
+  syncTopbarScroll();
+}
 try {
   session = await api("session");
 } catch (error) {
