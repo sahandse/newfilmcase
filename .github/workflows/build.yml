@@ -2,7 +2,6 @@ name: Narenj preview
 on:
   push:
     branches: [main, 'feat/**']
-  pull_request:
   workflow_dispatch:
 permissions:
   contents: read

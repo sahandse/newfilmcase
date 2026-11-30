@@ -3,7 +3,7 @@ declare(strict_types=1);
 ini_set('display_errors','0');
 require dirname(__DIR__).'/vendor/autoload.php';
 Dotenv\Dotenv::createImmutable(dirname(__DIR__))->safeLoad();
-function env(string $name, string $default = ''): string { return (string)($_ENV[$name] ?? $default); }
+function env(string $name, string $default = ''): string { return (string)($_ENV[$name] ?? (getenv($name) !== false ? getenv($name) : $default)); }
 function fail(int $status, string $message): never { http_response_code($status); echo json_encode(['message'=>$message], JSON_UNESCAPED_UNICODE); exit; }
 function out(array $data): never { echo json_encode($data, JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES); exit; }
 function db(): PDO {

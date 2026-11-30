@@ -38,7 +38,7 @@ try {
   query('UPDATE otp_challenges SET attempts=attempts+1 WHERE id=?',[$c['id']]);
   if(!hash_equals($c['code_hash'],digest($c['id'].':'.(string)($d['code'] ?? '')))) {db()->commit();fail(401,'کد صحیح نیست.');}
   query('UPDATE otp_challenges SET consumed=1 WHERE id=?',[$c['id']]);
-  $user=identity($c['channel'],$c['target'],[$c['channel']==='sms' ? 'phone' : 'email'=>$c['target']]);
+  $user=identity($c['channel'],$c['target'],[($c['channel']==='sms' ? 'phone' : 'email')=>$c['target']]);
   $result=sessionFor($user);db()->commit();out($result);
  }
  if($action==='google/create' || $action==='device/create') {

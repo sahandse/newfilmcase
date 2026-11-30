@@ -5,6 +5,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:narenj/auth.dart';
 import 'package:narenj/auth_screens.dart';
 import 'package:narenj/editorial.dart';
+import 'package:narenj/admin.dart';
+import 'package:narenj/cinema_screens.dart';
+import 'package:narenj/theme.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -98,6 +102,35 @@ void main() {
     expect((await store.fetch('news')).single.title,'خبر آزمایشی');
     await store.delete(store.entries.single);
     expect(await store.fetch('news'),isEmpty);
+  });
+  testWidgets('Admin creates a box office entry and publishes into public view', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1100,900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final store = NarenjStore();addTearDown(store.dispose);
+    Widget shell(Widget child) => MaterialApp(theme:NarenjTheme.data,locale:const Locale('fa'),supportedLocales:const [Locale('fa')],
+      localizationsDelegates:GlobalMaterialLocalizations.delegates,home:child);
+    await tester.pumpWidget(shell(AdminScreen(store:store)));
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(MaterialApp),matchesGoldenFile('goldens/admin.png'));
+    await tester.tap(find.text('افزودن'));
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0),'فیلم بررسی چیدمان');
+    await tester.enterText(fields.at(1),'این داده فقط برای تست است.');
+    await tester.enterText(fields.at(4),'2026-11-29');
+    await tester.enterText(fields.at(6),'1');
+    await tester.enterText(fields.at(7),'12300000');
+    await tester.ensureVisible(find.text('انتشار در پیش‌نمایش محلی'));
+    await tester.tap(find.text('انتشار در پیش‌نمایش محلی'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AdminScreen),findsOneWidget);
+    final items = await store.editorial.fetch('boxoffice');
+    expect(items.single.gross,12300000);
+    await tester.pumpWidget(shell(CinemaHub(store:store.editorial,initial:'boxoffice')));
+    await tester.pumpAndSettle();
+    expect(find.text('فیلم بررسی چیدمان'),findsOneWidget);
+    await expectLater(find.byType(MaterialApp),matchesGoldenFile('goldens/boxoffice.png'));
+    expect(tester.takeException(),isNull);
   });
   test('OMDb metadata adapter handles missing rating', () {
     final m = Movie.fromOmdb({'imdbID':'tt1','Title':'Test','imdbRating':'N/A','Genre':'N/A','Plot':'N/A','Type':'series','Year':'2020–2026'});
