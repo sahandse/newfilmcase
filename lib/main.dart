@@ -8,6 +8,10 @@ import 'components.dart';
 import 'fa.dart';
 import 'screens.dart';
 import 'store.dart';
+import 'auth_screens.dart';
+import 'admin.dart';
+import 'cinema_screens.dart';
+import 'editorial.dart';
 
 void main(List<String> args) => runApp(NarenjApp(tv: const bool.fromEnvironment('TV') || args.contains('--tv')));
 class NarenjApp extends StatefulWidget {
@@ -33,6 +37,9 @@ class _NarenjAppState extends State<NarenjApp> {
       if(store.error != null) return Scaffold(body: Center(child: Column(mainAxisSize: MainAxisSize.min,children: [
         Text(store.error!),FilledButton(onPressed: store.load,child: const Text('تلاش دوباره'))])));
       if(store.catalog.isEmpty) return const Scaffold(body: Center(child: Text('هنوز اثری ثبت نشده است.')));
+      if(Uri.base.queryParameters['admin'] == '1' || Uri.base.path.endsWith('/admin')) return AdminScreen(store: store);
+      final pairing = Uri.base.queryParameters['activate'];
+      if(pairing != null) return DeviceApprovalScreen(auth: store.auth,code: pairing);
       return widget.tv ? TvHome(store: store) : Home(store: store);
     }));
 }
@@ -47,6 +54,7 @@ class _HomeState extends State<Home> {
   String filter = Fa.all;
   void details(Movie movie) => openDetails(context,movie,widget.store);
   void navigate(int index) => setState(() => tab = index);
+  void cinema(String section) => Navigator.push(context,MaterialPageRoute<void>(builder: (_) => CinemaHub(store: widget.store.editorial,initial: section)));
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
     final mobile = constraints.maxWidth < 700;
@@ -78,6 +86,7 @@ class _HomeState extends State<Home> {
               if(!mobile) desktopNav(),
             ]),
             Padding(padding: EdgeInsets.symmetric(horizontal: mobile ? 14 : 36),child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
+              const SizedBox(height: 12),Wrap(spacing: 8,runSpacing: 8,children: CinemaSection.names.entries.map((e) => ActionChip(label: Text(e.value),avatar: Icon(iconFor(e.key),size: 16),onPressed: () => cinema(e.key))).toList()),
               const SizedBox(height: 8),const Text(Fa.mockNotice,style: TextStyle(fontSize: 10,color: NarenjTheme.muted)),
               SectionRow(title: Fa.continuing,height: mobile ? 160 : 200,width: mobile ? 190 : 260,
                 children: widget.store.catalog.take(4).indexed.map((e) => WideCard(movie: e.$2,progress: .3+e.$1*.08,onTap: () => details(e.$2))).toList()),
@@ -104,7 +113,7 @@ class _HomeState extends State<Home> {
         style: TextButton.styleFrom(backgroundColor: Colors.transparent,padding: const EdgeInsets.symmetric(horizontal: 6),
           foregroundColor: (item == Fa.home && tab == 0 && filter == Fa.all) || item == filter ? NarenjTheme.orange : NarenjTheme.text),
         onPressed: () => setState(() {if(item == Fa.community) {tab = 3;} else {tab = 0;filter = item == Fa.home ? Fa.all : item;}}),child: Text(item)),
-      const Spacer(),IconButton(tooltip: Fa.search,onPressed: () => navigate(2),icon: const Icon(Icons.search)),
+      const Spacer(),PopupMenuButton<String>(tooltip: 'دنیای سینما',onSelected: cinema,itemBuilder: (_) => CinemaSection.names.entries.map((e) => PopupMenuItem(value: e.key,child: Text(e.value))).toList(),icon: const Icon(Icons.movie_outlined)),IconButton(tooltip: Fa.search,onPressed: () => navigate(2),icon: const Icon(Icons.search)),
       IconButton(tooltip: Fa.profile,onPressed: () => navigate(4),icon: const CircleAvatar(radius: 17,
         backgroundColor: NarenjTheme.orange,child: Icon(Icons.person,color: Colors.white,size: 20))),
     ]));
@@ -121,14 +130,16 @@ class _TvHomeState extends State<TvHome> {
   Widget build(BuildContext context) => Scaffold(body: SafeArea(child: Padding(padding: const EdgeInsets.all(20),
     child: Row(children: [
       SizedBox(width: 72,child: Column(children: [
-        const Brand(),const SizedBox(height: 24),
+        const Brand(),const SizedBox(height: 12),
+        IconButton(tooltip: 'دنیای سینما',onPressed: () => Navigator.push(context,MaterialPageRoute<void>(builder: (_) => CinemaHub(store: widget.store.editorial,tv: true))),icon: const Icon(Icons.movie_outlined)),
+        const SizedBox(height: 12),
         for(final item in [(Icons.home,Fa.home),(Icons.search,Fa.search),(Icons.grid_view,Fa.categories),
           (Icons.forum_outlined,Fa.community),(Icons.person_outline,Fa.profile)]) Padding(padding: const EdgeInsets.only(bottom: 12),
             child: IconButton(tooltip: item.$2,iconSize: 26,onPressed: () {
               if(item.$2 == Fa.home) return;
               final tab = [Fa.home,Fa.categories,Fa.search,Fa.community,Fa.profile].indexOf(item.$2);
               Navigator.push(context,MaterialPageRoute<void>(builder: (_) => Scaffold(appBar: AppBar(title: Text(item.$2)),
-                body: FeatureBody(tab: tab,store: widget.store,onMovie: (m) => openDetails(context,m,widget.store)))));
+                body: FeatureBody(tab: tab,store: widget.store,tv: true,onMovie: (m) => openDetails(context,m,widget.store)))));
             },icon: Icon(item.$1))),
       ])),
       const SizedBox(width: 16),Expanded(child: LayoutBuilder(builder: (context,box) {

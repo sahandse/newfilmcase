@@ -1,14 +1,19 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'catalog.dart';
+import 'auth.dart';
+import 'editorial.dart';
 
 class NarenjStore extends ChangeNotifier {
   final CatalogRepository repository;
-  NarenjStore({CatalogRepository? repository}) : repository = repository ?? MockCatalogRepository();
+  final AuthClient auth;
+  late final EditorialStore editorial = EditorialStore(auth);
+  NarenjStore({CatalogRepository? repository,AuthClient? auth}) : repository = repository ?? MockCatalogRepository(),auth = auth ?? AuthClient() {this.auth.addListener(notifyListeners);}
   List<Movie> catalog = [];
   final Set<String> saved = {};
   bool loading = true;
-  String? error, phone;
+  String? error;
+  String? get phone => auth.user?.phone;
   Future<void> load() async {
     loading = true;
     error = null;
@@ -17,7 +22,7 @@ class NarenjStore extends ChangeNotifier {
       catalog = await repository.fetch();
       final prefs = await SharedPreferences.getInstance();
       saved.addAll(prefs.getStringList('saved') ?? []);
-      phone = prefs.getString('preview-phone');
+      await auth.restore();
     } catch (_) { error = 'بارگذاری اطلاعات ممکن نشد. دوباره تلاش کنید.'; }
     loading = false;
     notifyListeners();
@@ -30,16 +35,6 @@ class NarenjStore extends ChangeNotifier {
       await prefs.setStringList('saved', saved.toList());
     } catch (_) { /* The session list remains usable if storage is blocked. */ }
   }
-  Future<void> login(String value) async {
-    phone = value;
-    notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('preview-phone', value);
-  }
-  Future<void> logout() async {
-    phone = null;
-    notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('preview-phone');
-  }
+  @override
+  void dispose() {auth.removeListener(notifyListeners);editorial.dispose();auth.dispose();super.dispose();}
 }

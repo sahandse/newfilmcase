@@ -17,7 +17,7 @@ abstract final class Fa {
   static const animation = 'انیمیشن';
   static const kids = 'کودک';
   static const filters = [all, movie, series, animation, kids];
-  static const mockNotice = 'نسخهٔ نمایشی • اطلاعات و حساب آزمایشی';
+  static const mockNotice = 'نسخهٔ نمایشی • اطلاعات فیلم‌ها نمونه است';
   static String number(Object value) => '$value'.split('').map((c) {
     final n = int.tryParse(c);
     return n == null ? c : '۰۱۲۳۴۵۶۷۸۹'[n];

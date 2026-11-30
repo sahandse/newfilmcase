@@ -31,37 +31,39 @@ jobs:
           name: narenj-rendered-screens
           path: test/goldens
           if-no-files-found: warn
-      - uses: actions/upload-artifact@v4
-        with:
-          name: narenj-web
-          path: build/web
-          if-no-files-found: error
-  android:
+  server:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-password
+          MYSQL_DATABASE: narenj
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -pci-only-password"
+          --health-interval=10s --health-timeout=5s --health-retries=10
+    env:
+      APP_URL: https://api.example.com/index.php
+      WEB_URL: https://example.com/
+      APP_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      DB_DSN: mysql:host=127.0.0.1;dbname=narenj;charset=utf8mb4
+      DB_USER: root
+      DB_PASSWORD: ci-only-password
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: shivammathur/setup-php@v2
         with:
-          distribution: temurin
-          java-version: '17'
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.50.1'
-          channel: stable
-          cache: true
-      - run: bash scripts/bootstrap.sh
-      - name: Build phone preview
-        run: flutter build apk --debug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: narenj-android-preview
-          path: build/app/outputs/flutter-apk/app-debug.apk
-          if-no-files-found: error
-      - name: Build TV preview
-        run: flutter build apk --debug --dart-define=TV=true
-      - uses: actions/upload-artifact@v4
-        with:
-          name: narenj-tv-preview
-          path: build/app/outputs/flutter-apk/app-debug.apk
-          if-no-files-found: error
+          php-version: '8.3'
+          extensions: pdo_mysql, curl
+          tools: composer
+      - run: composer install --working-dir=server --no-interaction --prefer-dist
+      - name: Check PHP syntax
+        run: find server/public server/src server/tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Test API with isolated database
+        run: |
+          php -r '$p=new PDO(getenv("DB_DSN"),getenv("DB_USER"),getenv("DB_PASSWORD"));$p->exec(file_get_contents("server/schema.sql"));'
+          php -S 127.0.0.1:8081 -t server/public >/tmp/narenj-api.log 2>&1 &
+          for attempt in {1..20}; do curl -s http://127.0.0.1:8081/ >/dev/null && break; sleep 1; done
+          php server/tests/integration.php

@@ -41,7 +41,7 @@ class _FocusCardState extends State<FocusCard> {
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(NarenjTheme.posterRadius),
               border: Border.all(color: focused ? NarenjTheme.orange : Colors.transparent,width: 3),
               boxShadow: focused ? [const BoxShadow(color: Color(0x66FF6A00),blurRadius: 16,spreadRadius: 2)] : null),
-            child: ClipRRect(borderRadius: BorderRadius.circular(11),child: widget.child)))));
+            child: ClipRRect(borderRadius: BorderRadius.circular(11),child: widget.child))))));
   }
 }
 class PosterArt extends StatelessWidget {

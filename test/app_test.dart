@@ -1,4 +1,10 @@
-import 'dart:typed_data';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:narenj/auth.dart';
+import 'package:narenj/auth_screens.dart';
+import 'package:narenj/editorial.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,7 +17,7 @@ import 'package:narenj/screens.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {SharedPreferences.setMockInitialValues({});FlutterSecureStorage.setMockInitialValues({});});
   setUpAll(() async {
     final font = FontLoader('Vazirmatn');
     final ByteData data = await rootBundle.load('assets/fonts/Vazirmatn.ttf');
@@ -61,19 +67,37 @@ void main() {
     expect(prefs.getStringList('saved'),contains('mock-2'));
     expect(tester.takeException(),isNull);
   });
-  testWidgets('Preview OTP validates Persian numbers', (tester) async {
-    final store = NarenjStore();
-    addTearDown(store.dispose);
-    await tester.pumpWidget(MaterialApp(home: OtpScreen(store: store)));
+  testWidgets('OTP uses the real API contract and normalizes Persian digits', (tester) async {
+    final auth = AuthClient(endpoint: 'https://api.example.com/index.php',client: MockClient((request) async {
+      final data = jsonDecode(request.body) as Map<String,dynamic>;
+      if(request.url.queryParameters['action'] == 'otp/request') {
+        expect(data['target'],'09123456789');
+        return http.Response(jsonEncode({'id':'challenge-1','expires_in':120}),200);
+      }
+      expect(data['code'],'654321');
+      return http.Response(jsonEncode({'token':'test-token','user':{'id':'1','name':'کاربر','phone':'09123456789'}}),200);
+    }));
+    addTearDown(auth.dispose);
+    await tester.pumpWidget(MaterialApp(home: LoginScreen(auth: auth)));
     await tester.enterText(find.byType(TextField),'۰۹۱۲۳۴۵۶۷۸۹');
-    await tester.tap(find.text('دریافت کد آزمایشی'));
+    await tester.tap(find.text('دریافت کد ورود'));
     await tester.pumpAndSettle();
-    expect(find.text('کد نمایشی: ۱۲۳۴۵۶'),findsOneWidget);
-    await tester.enterText(find.byType(TextField),'۱۲۳۴۵۶');
-    await tester.tap(find.text('تأیید کد نمونه'));
+    await tester.enterText(find.byType(TextField),'۶۵۴۳۲۱');
+    await tester.tap(find.text('ورود'));
     await tester.pumpAndSettle();
-    expect(store.phone,'09123456789');
+    expect(auth.user?.phone,'09123456789');
     expect(tester.takeException(),isNull);
+  });
+  test('Local admin drafts stay hidden until explicitly published', () async {
+    final auth = AuthClient();final store = EditorialStore(auth);
+    addTearDown(() {store.dispose();auth.dispose();});
+    await store.save(const CinemaEntry(id:'',kind:'news',title:'خبر آزمایشی',source:'https://www.imdb.com/news/movie'));
+    expect(await store.fetch('news'),isEmpty);
+    final draft = (await store.fetch('news',admin:true)).single;
+    await store.save(CinemaEntry.fromJson({...draft.toJson(),'status':'published'}));
+    expect((await store.fetch('news')).single.title,'خبر آزمایشی');
+    await store.delete(store.entries.single);
+    expect(await store.fetch('news'),isEmpty);
   });
   test('OMDb metadata adapter handles missing rating', () {
     final m = Movie.fromOmdb({'imdbID':'tt1','Title':'Test','imdbRating':'N/A','Genre':'N/A','Plot':'N/A','Type':'series','Year':'2020–2026'});

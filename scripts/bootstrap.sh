@@ -5,4 +5,5 @@ cd "$(dirname "$0")/.."
 cp pubspec.yaml /tmp/narenj-pubspec-backup.yaml
 flutter create --platforms=android,web --org ir.narenj --project-name narenj --no-pub .
 cp /tmp/narenj-pubspec-backup.yaml pubspec.yaml
+rm -f test/widget_test.dart
 flutter pub get

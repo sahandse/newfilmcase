@@ -5,6 +5,7 @@ import 'components.dart';
 import 'store.dart';
 import 'fa.dart';
 import 'player.dart';
+import 'auth_screens.dart';
 
 void openDetails(BuildContext context,Movie movie,NarenjStore store) => Navigator.of(context).push(
   MaterialPageRoute<void>(builder: (_) => DetailsScreen(movie: movie,store: store)));
@@ -59,9 +60,10 @@ class DetailsScreen extends StatelessWidget {
 }
 class FeatureBody extends StatelessWidget {
   final int tab;
+  final bool tv;
   final NarenjStore store;
   final ValueChanged<Movie> onMovie;
-  const FeatureBody({super.key,required this.tab,required this.store,required this.onMovie});
+  const FeatureBody({super.key,required this.tab,required this.store,required this.onMovie,this.tv = false});
   @override
   Widget build(BuildContext context) {
     if(tab == 2) return SearchScreen(store: store,onMovie: onMovie);
@@ -80,12 +82,12 @@ class FeatureBody extends StatelessWidget {
     return ListenableBuilder(listenable: store,builder: (_,child) => ListView(padding: const EdgeInsets.fromLTRB(20,20,20,110),children: [
       const PageTitle(Fa.profile,'دنیای تماشای شما'),
       const Center(child: CircleAvatar(radius: 36,backgroundColor: NarenjTheme.orange,child: Icon(Icons.person,size: 40,color: Colors.white))),
-      const SizedBox(height: 12),Center(child: Text(store.phone == null ? 'مهمان' : Fa.number(store.phone!),style: const TextStyle(fontSize: 22,fontWeight: FontWeight.w900))),
+      const SizedBox(height: 12),Center(child: Text(store.auth.user?.name ?? 'مهمان',style: const TextStyle(fontSize: 22,fontWeight: FontWeight.w900))),
       const SizedBox(height: 16),
       FilledButton(onPressed: () {
-        if(store.phone != null) {store.logout();return;}
-        Navigator.push(context,MaterialPageRoute<void>(builder: (_) => OtpScreen(store: store)));
-      },child: Text(store.phone == null ? 'ورود به حساب' : 'خروج از حساب آزمایشی')),
+        if(store.auth.user != null) {store.auth.logout().catchError((Object e) {if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));});return;}
+        Navigator.push(context,MaterialPageRoute<void>(builder: (_) => LoginScreen(auth: store.auth,tv: tv)));
+      },child: Text(store.auth.user == null ? 'ورود به حساب' : 'خروج از حساب')),
       const SizedBox(height: 16),const BadgeShelf(),
       ListTile(title: const Text('اشتراک نارنج'),leading: const Icon(Icons.workspace_premium),trailing: const Icon(Icons.chevron_left),
         onTap: () => Navigator.push(context,MaterialPageRoute<void>(builder: (_) => const SubscriptionScreen()))),
@@ -209,41 +211,6 @@ class _DiscussionScreenState extends State<DiscussionScreen> {
         IconButton(tooltip: 'ثبت نظر نمونه',onPressed: () {if(input.text.trim().isEmpty) return;setState(() => comments.add(input.text.trim()));input.clear();},icon: const Icon(Icons.send)),
       ]))),
     ]));
-}
-class OtpScreen extends StatefulWidget {
-  final NarenjStore store;
-  const OtpScreen({super.key,required this.store});
-  @override
-  State<OtpScreen> createState() => _OtpScreenState();
-}
-class _OtpScreenState extends State<OtpScreen> {
-  final phone = TextEditingController(),code = TextEditingController();
-  bool sent = false;
-  String? error;
-  @override
-  void dispose() {phone.dispose();code.dispose();super.dispose();}
-  Future<void> submit() async {
-    if(!sent) {
-      final value = Fa.latin(phone.text.trim());
-      if(!RegExp(r'^09[0-9]{9}$').hasMatch(value)) {setState(() => error = 'شماره همراه معتبر وارد کنید.');return;}
-      setState(() {sent = true;error = null;});return;
-    }
-    if(Fa.latin(code.text.trim()) != '123456') {setState(() => error = 'کد نمونه صحیح نیست.');return;}
-    await widget.store.login(Fa.latin(phone.text.trim()));
-    if(mounted) Navigator.pop(context);
-  }
-  @override
-  Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('ورود به نارنج')),
-    body: Center(child: SingleChildScrollView(padding: const EdgeInsets.all(24),child: SizedBox(width: 360,child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,children: [
-        const Brand(),const SizedBox(height: 24),Text(sent ? 'کد ورود' : 'خوش آمدید',style: const TextStyle(fontSize: 32,fontWeight: FontWeight.w900)),
-        const SizedBox(height: 8),const Text('ورود آزمایشی است؛ پیامکی ارسال نمی‌شود.',style: TextStyle(color: NarenjTheme.muted)),
-        if(sent) const Text('کد نمایشی: ۱۲۳۴۵۶',style: TextStyle(color: NarenjTheme.orange)),const SizedBox(height: 24),
-        TextField(controller: sent ? code : phone,keyboardType: TextInputType.number,textDirection: TextDirection.ltr,
-          onSubmitted: (_) => submit(),decoration: InputDecoration(labelText: sent ? 'کد شش رقمی' : 'شماره همراه',errorText: error)),
-        const SizedBox(height: 16),FilledButton(onPressed: submit,child: Text(sent ? 'تأیید کد نمونه' : 'دریافت کد آزمایشی')),
-        if(sent) TextButton(onPressed: () => setState(() {sent = false;error = null;code.clear();}),child: const Text('تغییر شماره')),
-      ])))));
 }
 class SubscriptionScreen extends StatelessWidget {
   const SubscriptionScreen({super.key});
