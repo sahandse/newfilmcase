@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/title_item.dart';
 import '../models/episode_item.dart';
 import '../models/media_source.dart';
@@ -29,6 +30,7 @@ class _DetailScreenState extends State<DetailScreen> {
   late TitleItem _title;
   bool _isLoading = true;
   bool _isBookmarked = false;
+  int _userRating = 0;
 
   @override
   void initState() {
@@ -39,6 +41,32 @@ class _DetailScreenState extends State<DetailScreen> {
     }
     _fetchDetail();
     _checkBookmark();
+    _loadUserRating();
+  }
+
+  Future<void> _loadUserRating() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted) {
+      setState(() => _userRating = prefs.getInt('rating_${widget.titleId}') ?? 0);
+    }
+  }
+
+  Future<void> _setUserRating(int stars) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('rating_${widget.titleId}', stars);
+    if (mounted) {
+      setState(() => _userRating = stars);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'امتیاز ${PersianUtils.toPersianDigits(stars.toString())} از ۱۰ ثبت شد.',
+            style: const TextStyle(fontFamily: AppTheme.fontFamily),
+          ),
+          backgroundColor: AppTheme.surfaceElevated,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
   }
 
   Future<void> _fetchDetail() async {
@@ -286,6 +314,62 @@ class _DetailScreenState extends State<DetailScreen> {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 20),
+
+                  // User 10-Star Rating
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.surfaceElevated,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.white.withOpacity(0.06)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              'امتیاز شما به این اثر',
+                              style: TextStyle(
+                                color: AppTheme.textPrimary,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: AppTheme.fontFamily,
+                              ),
+                            ),
+                            if (_userRating > 0)
+                              Text(
+                                '${PersianUtils.toPersianDigits(_userRating.toString())} / ۱۰',
+                                style: const TextStyle(
+                                  color: AppTheme.primary,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                  fontFamily: AppTheme.fontFamily,
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: List.generate(10, (index) {
+                            final star = index + 1;
+                            final active = star <= _userRating;
+                            return GestureDetector(
+                              onTap: () => _setUserRating(star),
+                              child: Icon(
+                                active ? Icons.star_rounded : Icons.star_border_rounded,
+                                color: active ? AppTheme.primary : AppTheme.textMuted,
+                                size: 24,
+                              ),
+                            );
+                          }),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 20),
 

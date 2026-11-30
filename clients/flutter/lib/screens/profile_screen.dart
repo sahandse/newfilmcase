@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../theme/app_theme.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -68,6 +69,15 @@ class ProfileScreen extends StatelessWidget {
           const SizedBox(height: 24),
 
           // Menu Options
+          _buildSectionTitle('همگام‌سازی با نسخه وب'),
+          _buildSettingTile(
+            icon: Icons.sync_rounded,
+            title: 'کد همگام‌سازی (Sync Code)',
+            subtitle: 'اتصال لیست من و تاریخچه بین وب و موبایل',
+            onTap: () => _showSyncDialog(context),
+          ),
+          const SizedBox(height: 16),
+
           _buildSectionTitle('تنظیمات پخش و دانلود'),
           _buildSettingTile(
             icon: Icons.hd_rounded,
@@ -160,6 +170,57 @@ class ProfileScreen extends StatelessWidget {
         ),
         trailing: trailing ?? const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppTheme.textMuted),
         onTap: onTap,
+      ),
+    );
+  }
+
+  Future<void> _showSyncDialog(BuildContext context) async {
+    final prefs = await SharedPreferences.getInstance();
+    final controller = TextEditingController(text: prefs.getString('filmcase_sync_code') ?? '');
+    if (!context.mounted) return;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.surfaceElevated,
+        title: const Text(
+          'کد همگام‌سازی ۱۲ کاراکتری',
+          style: TextStyle(color: AppTheme.textPrimary, fontFamily: AppTheme.fontFamily, fontSize: 16, fontWeight: FontWeight.w800),
+        ),
+        content: TextField(
+          controller: controller,
+          maxLength: 12,
+          textCapitalization: TextCapitalization.characters,
+          style: const TextStyle(color: AppTheme.textPrimary, letterSpacing: 2),
+          decoration: const InputDecoration(
+            hintText: 'مثلاً A4B7C9D2E5F8',
+            hintStyle: TextStyle(color: AppTheme.textMuted),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('بستن', style: TextStyle(fontFamily: AppTheme.fontFamily)),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final code = controller.text.trim().toUpperCase();
+              await prefs.setString('filmcase_sync_code', code);
+              if (ctx.mounted) Navigator.pop(ctx);
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      code.isEmpty ? 'کد همگام‌سازی پاک شد.' : 'کد همگام‌سازی ذخیره شد: $code',
+                      style: const TextStyle(fontFamily: AppTheme.fontFamily),
+                    ),
+                  ),
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primary, foregroundColor: Colors.black),
+            child: const Text('ذخیره کد', style: TextStyle(fontFamily: AppTheme.fontFamily, fontWeight: FontWeight.w800)),
+          ),
+        ],
       ),
     );
   }
