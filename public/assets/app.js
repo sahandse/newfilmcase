@@ -49,15 +49,18 @@ function toast(text, error = false) {
 let staticDataCache = {};
 async function loadStaticJson(file) {
   if (staticDataCache[file]) return staticDataCache[file];
+  const basePath = location.pathname.endsWith('/')
+    ? location.pathname
+    : location.pathname.slice(0, location.pathname.lastIndexOf('/') + 1);
   try {
-    const res = await fetch(`data/${file}.json`);
+    const res = await fetch(`${basePath}data/${file}.json`);
     if (res.ok) {
       staticDataCache[file] = await res.json();
       return staticDataCache[file];
     }
   } catch {}
   try {
-    const res = await fetch(`public/data/${file}.json`);
+    const res = await fetch(`data/${file}.json`);
     if (res.ok) {
       staticDataCache[file] = await res.json();
       return staticDataCache[file];
