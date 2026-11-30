@@ -141,6 +141,11 @@ def refresh(offline=False):
     if path.exists():
         try:old=json.loads(path.read_text())
         except ValueError:pass
+    if not offline:
+        try:
+            published=json.loads(fetch('https://sahandse.github.io/newfilmcase/data/cinema.json'))
+            if isinstance(published.get('items'),list) and published.get('generated_at','')>old.get('generated_at',''):old=published
+        except Exception:pass
     result={'generated_at':datetime.now(timezone.utc).isoformat(),'items':[],'sources':{},'translation':'MyMemory • ترجمهٔ ماشینی'}
     translator=Translator()
     for kind,url in SOURCES.items():
