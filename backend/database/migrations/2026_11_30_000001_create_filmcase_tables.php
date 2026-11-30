@@ -30,6 +30,9 @@ return new class extends Migration
             $t->decimal('rating', 3, 1)->default(0);
             $t->text('poster_url')->nullable();
             $t->text('backdrop_url')->nullable();
+            $t->text('trailer_url')->nullable();
+            $t->boolean('has_dubbed')->default(false);
+            $t->boolean('has_subtitle')->default(false);
             $t->boolean('traffic')->default(false);
             $t->string('status')->default('draft')->index();
             $t->json('omdb')->nullable();

@@ -14,7 +14,16 @@ class Title extends Model
 
     protected function casts(): array
     {
-        return ['omdb' => 'array', 'upera' => 'array', 'traffic' => 'boolean', 'rating' => 'float', 'year' => 'integer', 'revision' => 'integer'];
+        return [
+            'omdb' => 'array',
+            'upera' => 'array',
+            'traffic' => 'boolean',
+            'has_dubbed' => 'boolean',
+            'has_subtitle' => 'boolean',
+            'rating' => 'float',
+            'year' => 'integer',
+            'revision' => 'integer',
+        ];
     }
 
     public function episodes()

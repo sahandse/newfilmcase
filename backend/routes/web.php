@@ -13,6 +13,7 @@ Route::middleware(['auth', AdminOnly::class])->prefix('admin')->group(function (
     Route::get('/', [AdminController::class, 'index'])->name('admin');
     Route::post('/logout', [AdminAuthController::class, 'logout']);
     Route::post('/import', [AdminController::class, 'import'])->middleware('throttle:10,1');
+    Route::post('/titles', [AdminController::class, 'createTitle']);
     Route::post('/titles/{id}', [AdminController::class, 'saveTitle']);
     Route::delete('/titles/{id}', [AdminController::class, 'deleteTitle']);
     Route::post('/editorial', [AdminController::class, 'saveEntry']);
