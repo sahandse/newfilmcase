@@ -427,7 +427,7 @@ function cast(t) {
 }
 function episodes(t) {
   const seasons = [...new Set(t.episodes.map((x) => String(x.season)))];
-  return `<section class="panel episodes-panel" id="episodes"><div class="section-head"><div><div class="eyebrow">ادامه داستان</div><h2>فصل‌ها و قسمت‌ها</h2></div>${seasons.length ? `<label class="season-picker">فصل<select id="season-picker">${seasons.map((s) => `<option value="${esc(s)}">فصل ${fa(s)}</option>`).join("")}</select></label>` : ""}</div>${seasons.length ? `<div class="episode-list">${t.episodes.map((ep) => `<a class="episode" href="#title/${ep.id}" data-season="${ep.season}" ${String(ep.season) !== seasons[0] ? "hidden" : ""}><div class="episode-thumb">${safeUrl(ep.backdrop || ep.poster) ? `<img src="${url(ep.backdrop || ep.poster)}" alt="" loading="lazy">` : icon("series")}<span>${icon("play")}</span></div><div class="episode-info"><span class="eyebrow">قسمت ${fa(ep.episode)}</span><h3>${esc(titleName(ep))}</h3><p>${esc(ep.plot_fa || ep.plot || "")}</p></div><div class="episode-actions-preview"><span class="episode-runtime">${esc(ep.omdb?.Runtime || "")}</span><div class="episode-btn-chips"><span class="chip-play">${icon("play")}پخش آنلاین</span><span class="chip-dl">${icon("download")}دانلود</span></div></div></a>`).join("")}</div>` : empty("هنوز قسمتی وارد نشده", "قسمت‌های این سریال پس از همگام‌سازی نمایش داده می‌شوند.")}</section>`;
+  return `<section class="panel episodes-panel" id="episodes"><div class="section-head"><div><div class="eyebrow">ادامه داستان</div><h2>فصل‌ها و قسمت‌ها</h2></div>${seasons.length ? `<div class="season-controls"><div class="season-pills" role="tablist" aria-label="انتخاب فصل">${seasons.map((s, idx) => `<button type="button" class="season-pill-btn ${idx === 0 ? "active" : ""}" data-season-select="${esc(s)}" role="tab" aria-selected="${idx === 0 ? "true" : "false"}">فصل ${fa(s)}</button>`).join("")}</div><label class="season-picker"><span>فصل</span><select id="season-picker" aria-label="انتخاب فصل">${seasons.map((s) => `<option value="${esc(s)}">فصل ${fa(s)}</option>`).join("")}</select></label></div>` : ""}</div>${seasons.length ? `<div class="episode-list">${t.episodes.map((ep) => `<a class="episode" href="#title/${ep.id}" data-season="${ep.season}" ${String(ep.season) !== seasons[0] ? "hidden" : ""}><div class="episode-thumb">${safeUrl(ep.backdrop || ep.poster) ? `<img src="${url(ep.backdrop || ep.poster)}" alt="" loading="lazy">` : icon("series")}<span>${icon("play")}</span></div><div class="episode-info"><span class="eyebrow">قسمت ${fa(ep.episode)}</span><h3>${esc(titleName(ep))}</h3><p>${esc(ep.plot_fa || ep.plot || "")}</p></div><div class="episode-actions-preview"><span class="episode-runtime">${esc(ep.omdb?.Runtime || "")}</span><div class="episode-btn-chips"><span class="chip-play">${icon("play")}پخش آنلاین</span><span class="chip-dl">${icon("download")}دانلود</span></div></div></a>`).join("")}</div>` : empty("هنوز قسمتی وارد نشده", "قسمت‌های این سریال پس از همگام‌سازی نمایش داده می‌شوند.")}</section>`;
 }
 function commentsSection(t) {
   return `<section class="panel comments-panel" id="comments">
@@ -553,7 +553,17 @@ function detailSections(t) {
     </section>
   ` : "";
 
-  return '<div class="detail-grid"><div class="detail-main">'+specsPanel+'<section class="panel synopsis"><div class="section-head"><h2>داستان</h2></div><p dir="auto">'+esc(t.plot_fa||t.plot||"توضیحی ثبت نشده است.")+'</p><div class="genre-tags">'+genreLinks+'</div></section>'+trailerPanel+(t.kind==="series"?episodes(t):mediaGroups(t))+userRatingPanel+cast(t)+omdbSections(t)+(Object.keys(t.omdb||{}).length?'<section class="panel"><details class="full-details"><summary>اطلاعات کامل اثر '+icon("down")+'</summary>'+metadata(t.omdb)+'</details></section>':"")+commentsSection(t)+'</div></div>';
+  const storyPanel = `
+    <section class="panel synopsis">
+      <div class="section-head">
+        <h2>داستان</h2>
+      </div>
+      <p dir="auto">${esc(t.plot_fa||t.plot||"توضیحی ثبت نشده است.")}</p>
+      <div class="genre-tags">${genreLinks}</div>
+    </section>
+  `;
+
+  return '<div class="detail-grid"><div class="detail-main">'+storyPanel+specsPanel+trailerPanel+(t.kind==="series"?episodes(t):mediaGroups(t))+cast(t)+userRatingPanel+omdbSections(t)+(Object.keys(t.omdb||{}).length?'<section class="panel"><details class="full-details"><summary>اطلاعات کامل اثر '+icon("down")+'</summary>'+metadata(t.omdb)+'</details></section>':"")+commentsSection(t)+'</div></div>';
 }
 async function detail(id, gen) {
   const t = await api("title", null, { id });
@@ -575,7 +585,8 @@ async function detail(id, gen) {
   }
   const castList=root.querySelector(".cast-rail");if(castList)castList.closest("section").id="cast";
   const trailerNav=t.trailer?'<a href="#trailer-panel" data-scroll="trailer-panel">تیزر</a>':'';
-  root.querySelector(".detail-grid").insertAdjacentHTML("beforebegin",'<nav class="detail-jump-links" aria-label="بخش‌های اثر"><a href="#story" data-scroll="story">درباره اثر</a>'+trailerNav+'<a href="#'+(t.kind==="series"?"episodes":"versions")+'" data-scroll="'+(t.kind==="series"?"episodes":"versions")+'">'+(t.kind==="series"?"قسمت‌ها":"پخش و دانلود")+'</a>'+(castList?'<a href="#cast" data-scroll="cast">بازیگران</a>':'')+'</nav>');
+  const specsNav=root.querySelector("#specs")?'<a href="#specs" data-scroll="specs">مشخصات</a>':'';
+  root.querySelector(".detail-grid").insertAdjacentHTML("beforebegin",'<nav class="detail-jump-links" aria-label="بخش‌های اثر"><a href="#story" data-scroll="story">درباره اثر</a>'+specsNav+trailerNav+'<a href="#'+(t.kind==="series"?"episodes":"versions")+'" data-scroll="'+(t.kind==="series"?"episodes":"versions")+'">'+(t.kind==="series"?"قسمت‌ها":"پخش و دانلود")+'</a>'+(castList?'<a href="#cast" data-scroll="cast">بازیگران</a>':'')+'</nav>');
   root.querySelectorAll("[data-omdb-section]").forEach(section=>{
     section.id="omdb-"+section.dataset.omdbSection;
     const label={crew:"عوامل",ratings:"امتیازها"}[section.dataset.omdbSection];
@@ -599,13 +610,27 @@ async function detail(id, gen) {
     });
     root.insertAdjacentHTML("beforeend",'<a class="mobile-watch" href="#episodes" data-scroll="episodes">'+icon("play")+'انتخاب قسمت و تماشا</a>');
   } else root.insertAdjacentHTML("beforeend",'<a class="mobile-watch" href="#versions" data-scroll="versions">'+icon("play")+'انتخاب کیفیت و تماشا</a>');
-  document
-    .querySelector("#season-picker")
-    ?.addEventListener("change", (e) =>
-      root
-        .querySelectorAll("[data-season]")
-        .forEach((el) => (el.hidden = el.dataset.season !== e.target.value)),
-    );
+  const seasonSelect = root.querySelector("#season-picker");
+  const seasonPills = root.querySelectorAll("[data-season-select]");
+  if (seasonSelect) {
+    seasonSelect.addEventListener("change", (e) => {
+      const val = e.target.value;
+      root.querySelectorAll("[data-season]").forEach((el) => (el.hidden = el.dataset.season !== val));
+      seasonPills.forEach((btn) => {
+        const active = btn.dataset.seasonSelect === val;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", String(active));
+      });
+    });
+  }
+  seasonPills.forEach((btn) => {
+    btn.onclick = () => {
+      if (seasonSelect) {
+        seasonSelect.value = btn.dataset.seasonSelect;
+        seasonSelect.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+    };
+  });
   if(routeInfo().query.get("watch")==="1")root.querySelector(t.kind==="series"?"#episodes":"#versions")?.scrollIntoView({block:"start"});
   root.querySelectorAll("[data-scroll]").forEach(
     (a) =>
