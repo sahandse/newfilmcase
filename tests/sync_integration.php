@@ -18,10 +18,18 @@ $root = sys_get_temp_dir() . '/filmcase-sync-' . bin2hex(random_bytes(6));
 foreach (['app', 'public'] as $folder) {
     $target = $root . '/' . $folder;
     mkdir($target, 0777, true);
-    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($source . '/' . $folder, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST);
+    $srcDir = rtrim($source . '/' . $folder, '/\\');
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($srcDir, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST);
     foreach ($iterator as $item) {
-        $destination = $target . '/' . substr($item->getPathname(), strlen($source . '/' . $folder));
-        $item->isDir() ? mkdir($destination, 0777, true) : copy($item->getPathname(), $destination);
+        $subPath = ltrim(substr($item->getPathname(), strlen($srcDir)), '/\\');
+        $destination = $target . '/' . $subPath;
+        if ($item->isDir()) {
+            if (!is_dir($destination)) mkdir($destination, 0777, true);
+        } else {
+            $dir = dirname($destination);
+            if (!is_dir($dir)) mkdir($dir, 0777, true);
+            copy($item->getPathname(), $destination);
+        }
     }
 }
 mkdir($root . '/storage', 0777, true);
@@ -34,9 +42,10 @@ require $root . '/app/bootstrap.php';
 $probe = stream_socket_server('tcp://127.0.0.1:0');
 $port = (int)substr(strrchr(stream_socket_get_name($probe, false), ':'), 1);
 fclose($probe);
+$serverLog = $root . '/server.log';
 $server = proc_open(
     [PHP_BINARY, '-d', 'session.save_path=' . $root . '/storage', '-S', '127.0.0.1:' . $port, '-t', 'public'],
-    [1 => ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'w'], 2 => ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'w']],
+    [1 => ['file', $serverLog, 'a'], 2 => ['file', $serverLog, 'a']],
     $pipes,
     $root
 );
@@ -49,7 +58,7 @@ function http(string $url, string $method = 'GET', ?array $body = null, array $h
         'ignore_errors' => true,
         'timeout' => 10,
     ]]);
-    $raw = file_get_contents($url, false, $context);
+    $raw = @file_get_contents($url, false, $context);
     $status = 0;
     $setCookie = '';
     foreach ($http_response_header ?? [] as $line) {
@@ -61,11 +70,18 @@ function http(string $url, string $method = 'GET', ?array $body = null, array $h
 
 try {
     $base = 'http://127.0.0.1:' . $port . '/api.php?route=';
+    $status = 0;
     for ($attempt = 0; $attempt < 60; $attempt++) {
-        try { [$status] = http($base . 'session'); break; }
-        catch (Throwable) { usleep(50000); }
+        try {
+            [$status] = http($base . 'session');
+            if ($status === 200) break;
+        } catch (Throwable) {}
+        usleep(50000);
     }
-    check(($status ?? 0) === 200, 'temporary server answers the session route');
+    if ($status !== 200 && is_file($serverLog)) {
+        echo "Server log on failure:\n" . file_get_contents($serverLog) . "\n";
+    }
+    check($status === 200, 'temporary server answers the session route');
 
     $cookie = '';
     $csrf = '';
