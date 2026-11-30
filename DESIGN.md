@@ -17,3 +17,5 @@ Use semantic buttons/links and labelled inputs. Radix Dialog provides keyboard f
 ## Admin and sources
 
 Static Pages edits are browser-local and explicitly labelled. Export/import overrides without embedding a GitHub token in the client. Permanent shared edits live in data/editorial-overrides.json and require a repository commit. Production identity and database remain in server/. IMDb access errors are visible in source status; no proxy or anti-bot evasion. The free documented Box Office Mojo publishing widget and FirstShowing schedule/RSS are labelled substitutes, never presented as a direct IMDb feed. Translation is machine-generated and preserves original titles.
+
+Run `python3 tools/sync_design.py` after changing the shared palette. It updates both React CSS variables and Flutter theme constants; `--check` detects drift without changing files.
