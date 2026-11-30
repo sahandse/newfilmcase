@@ -1,0 +1,445 @@
+import 'package:flutter/material.dart';
+import '../models/title_item.dart';
+import '../models/episode_item.dart';
+import '../models/media_source.dart';
+import '../services/api_service.dart';
+import '../services/favorites_service.dart';
+import '../theme/app_theme.dart';
+import '../utils/persian_utils.dart';
+import '../widgets/badge_pill.dart';
+import '../widgets/season_selector.dart';
+import 'player_screen.dart';
+
+class DetailScreen extends StatefulWidget {
+  final int titleId;
+  final TitleItem? initialTitle;
+
+  const DetailScreen({
+    super.key,
+    required this.titleId,
+    this.initialTitle,
+  });
+
+  @override
+  State<DetailScreen> createState() => _DetailScreenState();
+}
+
+class _DetailScreenState extends State<DetailScreen> {
+  final ApiService _apiService = ApiService();
+  late TitleItem _title;
+  bool _isLoading = true;
+  bool _isBookmarked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialTitle != null) {
+      _title = widget.initialTitle!;
+      _isLoading = false;
+    }
+    _fetchDetail();
+    _checkBookmark();
+  }
+
+  Future<void> _fetchDetail() async {
+    final detail = await _apiService.getTitleDetail(widget.titleId);
+    if (detail != null && mounted) {
+      setState(() {
+        _title = detail;
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _checkBookmark() async {
+    final status = await FavoritesService.isBookmarked(widget.titleId);
+    if (mounted) {
+      setState(() => _isBookmarked = status);
+    }
+  }
+
+  Future<void> _toggleBookmark() async {
+    final newStatus = await FavoritesService.toggleBookmark(widget.titleId);
+    if (mounted) {
+      setState(() => _isBookmarked = newStatus);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            newStatus ? 'به لیست من اضافه شد.' : 'از لیست من حذف شد.',
+            style: const TextStyle(fontFamily: AppTheme.fontFamily),
+          ),
+          backgroundColor: AppTheme.surfaceElevated,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  void _playVideo({String? url, String? title}) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PlayerScreen(
+          item: _title,
+          customUrl: url,
+          customTitle: title,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(color: AppTheme.primary),
+        ),
+      );
+    }
+
+    return Scaffold(
+      body: CustomScrollView(
+        slivers: [
+          // Collapsible Backdrop App Bar
+          SliverAppBar(
+            expandedHeight: 280.0,
+            pinned: true,
+            leading: IconButton(
+              icon: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: const BoxDecoration(
+                  color: Colors.black54,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
+              ),
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            actions: [
+              IconButton(
+                icon: Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: const BoxDecoration(
+                    color: Colors.black54,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    _isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                    color: _isBookmarked ? AppTheme.primary : Colors.white,
+                    size: 20,
+                  ),
+                ),
+                onPressed: _toggleBookmark,
+              ),
+              const SizedBox(width: 8),
+            ],
+            flexibleSpace: FlexibleSpaceBar(
+              background: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (_title.backdrop != null || _title.poster != null)
+                    Image.network(
+                      _title.backdrop ?? _title.poster!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(color: AppTheme.surfaceElevated),
+                    ),
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withOpacity(0.3),
+                          Colors.transparent,
+                          AppTheme.background.withOpacity(0.8),
+                          AppTheme.background,
+                        ],
+                        stops: const [0.0, 0.3, 0.75, 1.0],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // Details Body
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Title & Meta Badges
+                  Row(
+                    children: [
+                      if (_title.rating > 0) BadgePill.rating(_title.rating),
+                      const SizedBox(width: 8),
+                      if (_title.isSeries)
+                        BadgePill.series()
+                      else if (_title.hasDubbed)
+                        BadgePill.dubbed()
+                      else if (_title.hasSubtitled)
+                        BadgePill.subtitled(),
+                      if (_title.year.isNotEmpty) ...[
+                        const SizedBox(width: 8),
+                        BadgePill(text: PersianUtils.toPersianDigits(_title.year)),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Persian Title
+                  Text(
+                    _title.displayName,
+                    style: const TextStyle(
+                      color: AppTheme.textPrimary,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                      fontFamily: AppTheme.fontFamily,
+                    ),
+                  ),
+
+                  // Original English Title
+                  if (_title.title.isNotEmpty && _title.title != _title.displayName) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      _title.title,
+                      style: const TextStyle(
+                        color: AppTheme.textMuted,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+
+                  // Genres
+                  if (_title.genre != null && _title.genre!.isNotEmpty) ...[
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: _title.genre!.split(',').map((g) {
+                        return Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.06),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            g.trim(),
+                            style: const TextStyle(
+                              color: AppTheme.textSecondary,
+                              fontSize: 11,
+                              fontFamily: AppTheme.fontFamily,
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  // Action Buttons (Play & Bookmark)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () => _playVideo(),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.primary,
+                            foregroundColor: Colors.black,
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          icon: const Icon(Icons.play_arrow_rounded, size: 24),
+                          label: Text(
+                            _title.isSeries ? 'پخش قسمت ۱' : 'تماشای آنلاین',
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              fontFamily: AppTheme.fontFamily,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      OutlinedButton.icon(
+                        onPressed: _toggleBookmark,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppTheme.textPrimary,
+                          side: BorderSide(color: Colors.white.withOpacity(0.2)),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: Icon(
+                          _isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                          color: _isBookmarked ? AppTheme.primary : AppTheme.textPrimary,
+                        ),
+                        label: const Text(
+                          'لیست من',
+                          style: TextStyle(fontFamily: AppTheme.fontFamily),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Synopsis (خلاصه داستان)
+                  if (_title.plotFa != null && _title.plotFa!.isNotEmpty) ...[
+                    const Text(
+                      'خلاصه داستان',
+                      style: TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        fontFamily: AppTheme.fontFamily,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _title.plotFa!,
+                      style: const TextStyle(
+                        color: AppTheme.textSecondary,
+                        fontSize: 13,
+                        height: 1.6,
+                        fontFamily: AppTheme.fontFamily,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                  ],
+
+                  // If SERIES: Show Filimo Season Selector & Episodes
+                  if (_title.isSeries) ...[
+                    const Divider(color: Colors.white10),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'فصل‌ها و قسمت‌ها',
+                      style: TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        fontFamily: AppTheme.fontFamily,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    SeasonSelectorWidget(
+                      episodes: _title.episodes,
+                      onEpisodePlay: (ep) => _playVideo(
+                        title: '${_title.displayName} - فصل ${PersianUtils.toPersianDigits(ep.season)} قسمت ${PersianUtils.toPersianDigits(ep.episode)}',
+                      ),
+                      onEpisodeDownload: (ep) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'لینک‌های دانلود قسمت ${PersianUtils.toPersianDigits(ep.episode)} آماده است.',
+                              style: const TextStyle(fontFamily: AppTheme.fontFamily),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ] else ...[
+                    // If MOVIE: Show Download and Play Qualities Sheet
+                    const Divider(color: Colors.white10),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'انتخاب کیفیت پخش و دانلود',
+                      style: TextStyle(
+                        color: AppTheme.textPrimary,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        fontFamily: AppTheme.fontFamily,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildMovieVersionsList(),
+                  ],
+
+                  const SizedBox(height: 36),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMovieVersionsList() {
+    final versions = [
+      {'quality': '۱۰۸۰p Full HD', 'size': '۲.۱ گیگابایت', 'dubbed': true},
+      {'quality': '۷۲۰p HD', 'size': '۱.۲ گیگابایت', 'dubbed': true},
+      {'quality': '۴۸۰p SD', 'size': '۶۵۰ مگابایت', 'dubbed': false},
+    ];
+
+    return Column(
+      children: versions.map((v) {
+        return Container(
+          margin: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppTheme.surfaceElevated,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.white.withOpacity(0.06)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  const Icon(Icons.hd_outlined, color: AppTheme.primary, size: 22),
+                  const SizedBox(width: 10),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        v['quality'] as String,
+                        style: const TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          fontFamily: AppTheme.fontFamily,
+                        ),
+                      ),
+                      Text(
+                        'حجم: ${v['size']}',
+                        style: const TextStyle(
+                          color: AppTheme.textMuted,
+                          fontSize: 11,
+                          fontFamily: AppTheme.fontFamily,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              Row(
+                children: [
+                  IconButton(
+                    onPressed: () => _playVideo(),
+                    icon: const Icon(Icons.play_circle_filled_rounded, color: AppTheme.primary, size: 28),
+                    tooltip: 'پخش',
+                  ),
+                  IconButton(
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('دانلود آغاز شد...')),
+                      );
+                    },
+                    icon: const Icon(Icons.download_for_offline_rounded, color: AppTheme.textSecondary, size: 24),
+                    tooltip: 'دانلود',
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+}
