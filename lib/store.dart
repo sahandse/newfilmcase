@@ -5,10 +5,10 @@ import 'auth.dart';
 import 'editorial.dart';
 
 class FilmcaseStore extends ChangeNotifier {
-  final CatalogRepository repository;
+  final CatalogRepository? repository;
   final AuthClient auth;
   late final EditorialStore editorial = EditorialStore(auth);
-  FilmcaseStore({CatalogRepository? repository,AuthClient? auth}) : repository = repository ?? MockCatalogRepository(),auth = auth ?? AuthClient() {this.auth.addListener(notifyListeners);}
+  FilmcaseStore({CatalogRepository? repository,AuthClient? auth}) : repository = repository,auth = auth ?? AuthClient() {this.auth.addListener(notifyListeners);}
   List<Movie> catalog = [];
   final Set<String> saved = {};
   bool loading = true;
@@ -19,7 +19,8 @@ class FilmcaseStore extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      catalog = await repository.fetch();
+      await auth.initializeEndpoint();
+      catalog = await (repository ?? (auth.configured ? ApiCatalogRepository(auth) : MockCatalogRepository())).fetch();
       final prefs = await SharedPreferences.getInstance();
       saved.addAll(prefs.getStringList('saved') ?? []);
       await auth.restore();

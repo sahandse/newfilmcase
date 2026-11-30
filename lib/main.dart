@@ -12,6 +12,7 @@ import 'auth_screens.dart';
 import 'admin.dart';
 import 'cinema_screens.dart';
 import 'editorial.dart';
+import 'server_connection.dart';
 
 void main(List<String> args) => runApp(FilmcaseApp(tv: const bool.fromEnvironment('TV') || args.contains('--tv')));
 class FilmcaseApp extends StatefulWidget {
@@ -36,11 +37,11 @@ class _FilmcaseAppState extends State<FilmcaseApp> {
     home: ListenableBuilder(listenable: store,builder: (context,_) {
       if(store.loading) return const Scaffold(body: Center(child: CircularProgressIndicator()));
       if(store.error != null) return Scaffold(body: Center(child: Column(mainAxisSize: MainAxisSize.min,children: [
-        Text(store.error!),FilledButton(onPressed: store.load,child: const Text('تلاش دوباره'))])));
-      if(store.catalog.isEmpty) return const Scaffold(body: Center(child: Text('هنوز اثری ثبت نشده است.')));
+        Text(store.error!),TextButton(onPressed:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>ServerConnectionScreen(store:store))),child:const Text('تنظیم سرور')),FilledButton(onPressed: store.load,child: const Text('تلاش دوباره'))])));
       if(Uri.base.queryParameters['admin'] == '1' || Uri.base.path.endsWith('/admin')) return AdminScreen(store: store);
       final pairing = Uri.base.queryParameters['activate'];
       if(pairing != null) return DeviceApprovalScreen(auth: store.auth,code: pairing);
+      if(store.catalog.isEmpty) return Scaffold(appBar:AppBar(title:const Text('فیلم کیس')),body:Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('هنوز اثری منتشر نشده است.'),TextButton(onPressed:store.load,child:const Text('دریافت دوباره')),TextButton(onPressed:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>ServerConnectionScreen(store:store))),child:const Text('تنظیم سرور'))])));
       return widget.tv ? TvHome(store: store) : Home(store: store);
     }));
 }
@@ -88,7 +89,7 @@ class _HomeState extends State<Home> {
             ]),
             Padding(padding: EdgeInsets.symmetric(horizontal: mobile ? 14 : 36),child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
               const SizedBox(height: 12),Wrap(spacing: 8,runSpacing: 8,children: CinemaSection.names.entries.map((e) => ActionChip(label: Text(e.value),avatar: Icon(iconFor(e.key),size: 16),onPressed: () => cinema(e.key))).toList()),
-              const SizedBox(height: 8),const Text(Fa.mockNotice,style: TextStyle(fontSize: 10,color: FilmcaseTheme.muted)),
+              const SizedBox(height: 8),Text(widget.store.auth.configured?'کاتالوگ متصل به سرور فیلم کیس':Fa.mockNotice,style: TextStyle(fontSize: 10,color: FilmcaseTheme.muted)),
               SectionRow(title: Fa.continuing,height: mobile ? 176 : 208,width: mobile ? 190 : 260,
                 children: widget.store.catalog.take(4).indexed.map((e) => WideCard(movie: e.$2,progress: .3+e.$1*.08,onTap: () => details(e.$2))).toList()),
               SectionRow(title: Fa.top,height: mobile ? 210 : 220,width: mobile ? 124 : 144,

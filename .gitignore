@@ -28,3 +28,10 @@ graphify-out/.ast-cache/
 __pycache__/
 *.pyc
 graphify-out/.*
+
+backend/vendor/
+backend/.env
+backend/database/*.sqlite*
+backend/public/site/
+backend/.phpunit.result.cache
+backend/.phpunit.cache/

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
@@ -18,17 +19,33 @@ class AuthUser {
 }
 class AuthClient extends ChangeNotifier {
   static const configuredUrl = String.fromEnvironment('AUTH_API_URL');
-  final String endpoint;
+  String endpoint;
   final http.Client client;
   final FlutterSecureStorage storage;
-  AuthClient({this.endpoint = configuredUrl,http.Client? client,FlutterSecureStorage? storage}) :
-    client = client ?? http.Client(),storage = storage ?? const FlutterSecureStorage();
+  AuthClient({String endpoint = configuredUrl,http.Client? client,FlutterSecureStorage? storage}) :
+    endpoint = endpoint,client = client ?? http.Client(),storage = storage ?? const FlutterSecureStorage();
   AuthUser? user;
   String? _token;
+  Future<void> initializeEndpoint() async {
+    final prefs=await SharedPreferences.getInstance();
+    if(endpoint.isEmpty) endpoint=prefs.getString('filmcase-api-url') ?? '';
+    if(endpoint.isEmpty && kIsWeb && Uri.base.path.startsWith('/site/')) endpoint='${Uri.base.origin}/api/v1/bridge';
+  }
+  Future<void> setEndpoint(String value) async {
+    final uri=Uri.tryParse(value.trim());
+    if(uri==null || uri.scheme!='https' || uri.host.isEmpty || uri.hasQuery || uri.hasFragment || uri.userInfo.isNotEmpty || (uri.path.isNotEmpty && uri.path!='/')) throw const AuthFailure('نشانی HTTPS معتبر سرور را وارد کنید.');
+    endpoint='${value.trim().replaceFirst(RegExp(r"/+$"),"")}/api/v1/bridge';
+    final prefs=await SharedPreferences.getInstance();await prefs.setString('filmcase-api-url',endpoint);
+    _token=null;user=null;await storage.delete(key:'filmcase-session');notifyListeners();
+  }
+  String get apiBase => endpoint.replaceFirst(RegExp(r'/bridge$'),'');
+  Map<String,String> get headers => {'Content-Type':'application/json',if(_token!=null)'Authorization':'Bearer $_token'};
   bool get configured => Uri.tryParse(endpoint)?.scheme == 'https';
   Future<Map<String,dynamic>> call(String action,[Map<String,dynamic> data = const {}]) async {
     if(!configured) throw const AuthFailure('سرویس ورود هنوز تنظیم نشده است.');
-    final uri = Uri.parse(endpoint).replace(queryParameters: {'action':action});
+    final accountActions=['me','logout','device/approve'];
+    final target=endpoint.endsWith('/bridge') && accountActions.contains(action) ? endpoint.replaceFirst(RegExp(r'/bridge$'),'/account') : endpoint;
+    final uri = Uri.parse(target).replace(queryParameters: {'action':action});
     try {
       final response = await client.post(uri,headers: {'Content-Type':'application/json',if(_token != null) 'Authorization':'Bearer $_token'},
         body: jsonEncode(data)).timeout(const Duration(seconds: 20));

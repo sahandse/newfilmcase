@@ -6,19 +6,28 @@ import 'store.dart';
 import 'fa.dart';
 import 'player.dart';
 import 'auth_screens.dart';
+import 'server_connection.dart';
+import 'dart:convert';
+import 'auth.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 void openDetails(BuildContext context,Movie movie,FilmcaseStore store) => Navigator.of(context).push(
   MaterialPageRoute<void>(builder: (_) => DetailsScreen(movie: movie,store: store)));
-void openPlayer(BuildContext context,Movie movie,{int episode = 0}) {
+Future<void> openPlayer(BuildContext context,Movie movie,{int episode = 0,AuthClient? auth}) async {
+  Map<String,Uri>? resolved;
+  if(auth?.configured==true){
+    try{final response=await auth!.client.post(Uri.parse('${auth.apiBase}/catalog/${movie.id}/playback'),headers:auth.headers,body:jsonEncode({if(movie.episodes.isNotEmpty)'episode_id':movie.episodes[episode].id})).timeout(const Duration(seconds:30));final data=jsonDecode(response.body) as Map<String,dynamic>;if(response.statusCode!=200)throw AuthFailure('${data['message']??'لینک پخش دریافت نشد.'}');resolved=(data['sources'] as Map? ?? {}).map((k,v)=>MapEntry('$k',Uri.parse('$v')));}catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));return;}
+  }
+  if(!context.mounted)return;
   final episodes = movie.episodes;
   Navigator.of(context).push(MaterialPageRoute<void>(builder: (playerContext) => PlayerScreen(
     title: episodes.isEmpty ? movie.title : '${movie.title} • قسمت ${Fa.number(episode+1)}',
-    sources: episodes.isEmpty ? movie.sources : episodes[episode].sources,
+    sources: resolved ?? (episodes.isEmpty ? movie.sources : episodes[episode].sources),
     captions: episodes.isEmpty ? movie.captions : episodes[episode].captions,
     introEnd: episodes.isEmpty ? movie.introEnd : episodes[episode].introEnd,
     next: episodes.isNotEmpty && episode+1 < episodes.length ? () {
       Navigator.pop(playerContext);
-      openPlayer(context,movie,episode: episode+1);
+      openPlayer(context,movie,episode: episode+1,auth: auth);
     } : null,
   )));
 }
@@ -37,18 +46,20 @@ class DetailsScreen extends StatelessWidget {
       Wrap(spacing: 6,children: [Chip(label: Text(movie.genre)),Chip(label: Text('★ ${Fa.number(movie.rating)}')),
         Chip(label: Text('${Fa.number(movie.year)} • ${movie.type}'))]),
       Padding(padding: const EdgeInsets.symmetric(vertical: 12),child: Text(movie.synopsis,style: const TextStyle(color: FilmcaseTheme.muted,height: 1.9))),
-      FilledButton.icon(onPressed: () => openPlayer(context,movie),icon: const Icon(Icons.play_arrow),
+      FilledButton.icon(onPressed: () => openPlayer(context,movie,auth: store.auth),icon: const Icon(Icons.play_arrow),
         label: Text(movie.episodes.isEmpty ? 'پخش فیلم' : 'پخش قسمت ۱')),
       const SizedBox(height: 8),ListenableBuilder(listenable: store,builder: (_,child) => Row(spacing: 8,children: [
         Expanded(child: TextButton.icon(onPressed: () => store.toggle(movie),icon: Icon(store.saved.contains(movie.id) ? Icons.check : Icons.add),label: const Text(Fa.myList))),
-        Expanded(child: TextButton.icon(onPressed: () => showModalBottomSheet<void>(context: context,builder: (_) => const SafeArea(
-          child: Padding(padding: EdgeInsets.all(24),child: Text('برای این اثر نمونه، فایل دانلود ثبت نشده است.')))),
+        Expanded(child: TextButton.icon(onPressed: () async {
+          if(!store.auth.configured){ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('ابتدا سرور را متصل کنید.')));return;}
+          try{final response=await store.auth.client.post(Uri.parse('${store.auth.apiBase}/catalog/${movie.id}/playback'),headers:store.auth.headers,body:jsonEncode({if(movie.episodes.isNotEmpty)'episode_id':movie.episodes.first.id}));final data=jsonDecode(response.body) as Map<String,dynamic>;if(response.statusCode!=200)throw AuthFailure('${data['message']}');final links=data['downloads'] as Map? ?? {};if(!context.mounted)return;await showModalBottomSheet<void>(context:context,builder:(_)=>SafeArea(child:ListView(shrinkWrap:true,children:[if(links.isEmpty)const ListTile(title:Text('لینک دانلود موجود نیست.')),for(final e in links.entries)ListTile(title:Text('${e.key}'),trailing:const Icon(Icons.download),onTap:()=>launchUrl(Uri.parse('${e.value}'),mode:LaunchMode.externalApplication))])));}catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));}
+        },
           icon: const Icon(Icons.download_outlined),label: const Text('دانلود'))),
       ])),
       if(movie.episodes.isNotEmpty) ...[
         const Padding(padding: EdgeInsets.symmetric(vertical: 18),child: Text('قسمت‌ها • فصل ۱',style: TextStyle(fontSize: 18,fontWeight: FontWeight.w900))),
         for(final entry in movie.episodes.indexed) Padding(padding: const EdgeInsets.only(bottom: 8),child: FocusCard(
-          onTap: () => openPlayer(context,movie,episode: entry.$1),child: Container(color: FilmcaseTheme.card,padding: const EdgeInsets.all(8),
+          onTap: () => openPlayer(context,movie,episode: entry.$1,auth: store.auth),child: Container(color: FilmcaseTheme.card,padding: const EdgeInsets.all(8),
             child: Row(spacing: 10,children: [SizedBox(width: 92,child: PosterArt(movie: movie,ratio: 16/9,showTitle: false)),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,children: [
                 Text('قسمت ${Fa.number(entry.$2.number)} • ${entry.$2.title}',style: const TextStyle(fontSize: 12,fontWeight: FontWeight.w800)),
@@ -56,7 +67,7 @@ class DetailsScreen extends StatelessWidget {
               ])),const Icon(Icons.play_circle_outline),
             ])))),
       ],
-      const SizedBox(height: 16),const Text(Fa.mockNotice,style: TextStyle(fontSize: 11,color: FilmcaseTheme.muted)),
+      const SizedBox(height: 16),Text(store.auth.configured?'کاتالوگ متصل به سرور فیلم کیس':Fa.mockNotice,style: TextStyle(fontSize: 11,color: FilmcaseTheme.muted)),
     ])))));
 }
 class FeatureBody extends StatelessWidget {
@@ -82,6 +93,7 @@ class FeatureBody extends StatelessWidget {
     ]);
     return ListenableBuilder(listenable: store,builder: (_,child) => ListView(padding: const EdgeInsets.fromLTRB(20,20,20,110),children: [
       const PageTitle(Fa.profile,'دنیای تماشای شما'),
+      ListTile(leading:const Icon(Icons.dns_outlined),title:const Text('اتصال به سرور فیلم کیس'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>ServerConnectionScreen(store:store)))),
       const Center(child: CircleAvatar(radius: 36,backgroundColor: FilmcaseTheme.orange,child: Icon(Icons.person,size: 40,color: Colors.white))),
       const SizedBox(height: 12),Center(child: Text(store.auth.user?.name ?? 'مهمان',style: const TextStyle(fontSize: 22,fontWeight: FontWeight.w900))),
       const SizedBox(height: 16),
@@ -97,7 +109,7 @@ class FeatureBody extends StatelessWidget {
       for(final m in store.catalog.where((m) => store.saved.contains(m.id))) ListTile(title: Text(m.title),subtitle: Text(m.genre),
         leading: const Icon(Icons.bookmark,color: FilmcaseTheme.orange),onTap: () => onMovie(m),
         trailing: IconButton(tooltip: 'حذف از لیست',onPressed: () => store.toggle(m),icon: const Icon(Icons.close))),
-      const SizedBox(height: 16),const Text(Fa.mockNotice,style: TextStyle(fontSize: 11,color: FilmcaseTheme.muted)),
+      const SizedBox(height: 16),Text(store.auth.configured?'کاتالوگ متصل به سرور فیلم کیس':Fa.mockNotice,style: TextStyle(fontSize: 11,color: FilmcaseTheme.muted)),
     ]));
   }
 }

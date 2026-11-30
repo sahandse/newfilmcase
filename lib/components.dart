@@ -54,7 +54,9 @@ class PosterArt extends StatelessWidget {
   Widget build(BuildContext context) => AspectRatio(aspectRatio: ratio,child: DecoratedBox(
     decoration: BoxDecoration(borderRadius: BorderRadius.circular(FilmcaseTheme.posterRadius),
       gradient: LinearGradient(begin: Alignment.topRight,end: Alignment.bottomLeft,colors: [movie.color,FilmcaseTheme.dark(movie.color)])),
-    child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(FilmcaseTheme.posterRadius),
+    child: DecoratedBox(decoration: BoxDecoration(
+      image: movie.posterUrl.startsWith('https://') ? DecorationImage(image: NetworkImage(movie.posterUrl),fit: BoxFit.cover,onError: (_,__) {}) : null,
+      borderRadius: BorderRadius.circular(FilmcaseTheme.posterRadius),
       gradient: RadialGradient(center: const Alignment(.44,-.56),radius: .85,
         colors: [Color.lerp(movie.color,Colors.white,.3)!,Colors.transparent],stops: const [0,.75])),
       child: DecoratedBox(decoration: BoxDecoration(borderRadius: BorderRadius.circular(FilmcaseTheme.posterRadius),

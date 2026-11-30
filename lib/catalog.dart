@@ -1,15 +1,20 @@
 import 'package:flutter/material.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'auth.dart';
 
 class Episode {
   final int number, minutes;
+  final String id;
   final String title;
   final Map<String, Uri> sources;
   final Map<String,String> captions;
   final Duration? introEnd;
-  const Episode(this.number, this.title, this.minutes, {this.sources = const {},this.captions = const {},this.introEnd});
+  const Episode(this.number, this.title, this.minutes, {this.id = '',this.sources = const {},this.captions = const {},this.introEnd});
 }
 class Movie {
   final String id, title, genre, synopsis, type;
+  final String posterUrl;
   final Color color;
   final double rating;
   final int year;
@@ -18,7 +23,10 @@ class Movie {
   final Map<String,String> captions;
   final Duration? introEnd;
   const Movie(this.id, this.title, this.genre, this.color, this.rating, this.synopsis,
-    {this.type = 'فیلم', this.year = 2026, this.episodes = const [], this.sources = const {},this.captions = const {},this.introEnd});
+    {this.posterUrl = '',this.type = 'فیلم', this.year = 2026, this.episodes = const [], this.sources = const {},this.captions = const {},this.introEnd});
+  factory Movie.fromApi(Map<String,dynamic> j) => Movie('${j['id']}','${j['title'] ?? ''}','${j['genre'] ?? ''}',const Color(0xFFFF6A00),double.tryParse('${j['rating']}')??0,'${j['synopsis']??''}',
+    posterUrl:'${j['poster_url']??''}',type:j['type']=='series'?'سریال':('${j['genre']}'.contains('انیمیشن')?'انیمیشن':'فیلم'),year:int.tryParse('${j['year']}')??0,
+    episodes:(j['episodes'] as List? ?? []).map((e)=>Episode(int.tryParse('${e['number']}')??1,'${e['title']}',int.tryParse('${e['minutes']}')??0,id:'${e['id']}')).toList());
   factory Movie.fromOmdb(Map<String, dynamic> json) => Movie(
     '${json['imdbID'] ?? ''}', '${json['Title'] ?? ''}',
     json['Genre'] == 'N/A' ? '' : '${json['Genre'] ?? ''}', const Color(0xFFFF6A00),
@@ -33,6 +41,17 @@ abstract interface class CatalogRepository {
 class MockCatalogRepository implements CatalogRepository {
   @override
   Future<List<Movie>> fetch() async => movies;
+}
+class ApiCatalogRepository implements CatalogRepository {
+  final AuthClient auth;
+  ApiCatalogRepository(this.auth);
+  @override
+  Future<List<Movie>> fetch() async {
+    final response=await auth.client.get(Uri.parse('${auth.apiBase}/catalog'),headers:auth.headers).timeout(const Duration(seconds:20));
+    if(response.statusCode!=200) throw const AuthFailure('دریافت کاتالوگ سرور انجام نشد.');
+    final data=jsonDecode(response.body) as Map<String,dynamic>;
+    return (data['items'] as List).map((e)=>Movie.fromApi(e as Map<String,dynamic>)).toList();
+  }
 }
 // Production adapters return the same Movie model. OMDb supplies metadata,
 // never streaming URLs, episode rights, SMS authentication or subscriptions.
