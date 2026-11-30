@@ -28,7 +28,8 @@ $c=new Filmcase\\Catalog($db);$c->upsert(['id'=>'http-unit-only','name'=>'HTTP u
     env = dict(os.environ, TEST_ADMIN_PASSWORD=password)
     subprocess.run([php, '-r', setup], cwd=root, env=env, check=True, capture_output=True)
     sock = socket.socket(); sock.bind(('127.0.0.1', 0)); port = sock.getsockname()[1]; sock.close()
-    server = subprocess.Popen([php, '-d', f'session.save_path={root / 'storage'}', '-S', f'127.0.0.1:{port}', '-t', 'public'], cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    session_path = root / 'storage'
+    server = subprocess.Popen([php, '-d', f'session.save_path={session_path}', '-S', f'127.0.0.1:{port}', '-t', 'public'], cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
         def call(route, body=None, csrf=None):
@@ -39,7 +40,7 @@ $c=new Filmcase\\Catalog($db);$c->upsert(['id'=>'http-unit-only','name'=>'HTTP u
                 with opener.open(request, timeout=5) as r: return r.status, json.loads(r.read())
             except urllib.error.HTTPError as r:
                 return r.code, json.load(r)
-        for _ in range(40):
+        for _ in range(60):
             try:
                 status, session = call('session'); break
             except urllib.error.URLError: time.sleep(.05)

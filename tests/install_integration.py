@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory(prefix='filmcase-installer-') as temp:
         data=None if fields is None else urllib.parse.urlencode(fields).encode()
         with urllib.request.urlopen(urllib.request.Request(base+'/install.php',data=data),timeout=5) as r:return r.read().decode()
     try:
-        for _ in range(40):
+        for _ in range(60):
             try:html=request();break
             except urllib.error.URLError:time.sleep(.05)
         else:raise RuntimeError('PHP did not start')
