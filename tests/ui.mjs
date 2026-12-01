@@ -41,6 +41,7 @@ w.addEventListener("unhandledrejection", (e) => {
   e.preventDefault();
 });
 let authenticated = false;
+let managedHome = false;
 const t = {
   id: 1,
   kind: "movie",
@@ -180,6 +181,7 @@ w.fetch = async (target, options = {}) => {
     payload = { saved: true };
   } else if (route === "admin/settings") payload = { saved: true };
   else throw Error("Unexpected test route: " + route);
+  if(route==='home'&&managedHome)payload={...payload,slides:[],sections:[{id:'managed',title:'انتخاب مرکزی مدیر',items:[t],curated:true,filters:{}}]};
   return { ok: true, status: 200, json: async () => payload };
 };
 const context = dom.getInternalVMContext();
@@ -342,6 +344,11 @@ studioHost.querySelector("[data-commit]").click();await waitFor(()=>committed&&s
 studio.namespace.seasonManager(studioHost,[{id:1,season:1,episode:1,title:"Episode",published:false,availability:{versions:2}}],ui.namespace.esc,ui.namespace.fa);
 assert.ok(studioHost.querySelector('a[href="#edit/1?pane=links"]'));
 assert.ok(studioHost.textContent.includes("پیش‌نویس"));
+managedHome=true;
+await visit('home', '.shelf h2');
+await waitFor(()=>w.document.querySelector('#app').textContent.includes('انتخاب مرکزی مدیر'),'managed home row');
+assert.equal(w.document.querySelectorAll('#app .hero').length,0,'explicit disabled slider stays absent');
+assert.ok(!w.document.querySelector('#app').textContent.includes('تازه‌ترین فیلم‌ها'),'managed rows replace fixed shelves');
 console.log(
   "UI DOM integration passed: home, bookmarks, quality tabs, filters, login, dashboard, mobile menu, bulk actions, live preview, save, media form and IMDb import.",
 );

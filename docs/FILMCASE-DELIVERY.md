@@ -28,11 +28,9 @@ Branch: `android-live-sync`. Final merge and public release require Sahand's app
 | 11. Android TV | Dedicated landscape surface and side menu; visible focus; D-pad/back/media keys; voice; QR sign-in; mobile sync; FHD/4K; next episode | Pending. A wide navigation rail is not a verified Android TV implementation. |
 | 12. Delivery | Actual player/media/receiver/remote/device tests; performance/memory/size; APK/AAB candidate builds and signing verification; final approval before merge/release | Pending. Generated Android scaffold currently uses the Flutter template signing behavior; do not label it store-ready. |
 
-## Live integration blocker
+## Repository-only development scope
 
-On 2026-12-01, a GET to the current default `https://filmcase.ir/api.php?route=session` returned HTTP 200 with `text/html` and a page titled `Rezvanazar`, rather than the Filmcase JSON API.
-
-The correct deployed Filmcase API URL (or deployment of this repository's PHP backend on the intended cPanel host) is required for live integration acceptance. Isolated tests do not establish that the production endpoint is correct. OMDb/Upera credentials must stay on the server.
+The user explicitly excluded `filmcase.ir` from this work. Do not probe that domain or treat its deployment as a blocker. Implement and test Web/admin/Android/TV contracts against this repository's PHP backend. Deployment API URLs remain configurable and are supplied separately when deployment is in scope. Historical observations about the domain are not evidence about the local implementation.
 
 ## Verification boundaries
 
@@ -53,3 +51,12 @@ The correct deployed Filmcase API URL (or deployment of this repository's PHP ba
 ## Progress checkpoint
 
 Stage 1 candidate-build criterion passed (2a5ff79; run 46579136138). This does not certify every feature in the 12-stage roadmap. Stage 2 is in progress. Latest UI work passes local lint and 19 unit/widget tests, including actual theme persistence and feed error/retry behavior. Theme screenshots were inspected; real media playback, purchases, native download receivers and TV devices remain unverified. Stages 3–12 have not been declared complete.
+
+## Home management implementation checkpoint
+
+- Central HomeLayout configuration is stored in the existing settings table; no destructive migration or duplicated catalog is introduced.
+- Admin settings now include a working layout editor for section title/order/count/filters/manual IDs/visibility and scheduled slides with mobile/web/TV images.
+- Public home output omits empty sections, hidden or missing titles, expired slides and protected paid links. An explicitly empty layout does not silently fall back to old rows.
+- Web and Flutter consume the same sections/slides, retaining compatibility with the earlier central API response. Flutter episode rows use horizontal cards.
+- Tests: HomeLayout PHP checks, authenticated/CSRF HTTP round trip, DOM ordering and slider visibility, editor save/failure preservation, Flutter home parsing and ordering.
+- This completes the central-home work within stage 2, not the entire 12-stage roadmap. Personalization/popularity/statistics, notification center, complete media/device tests and later-stage capabilities remain tracked.

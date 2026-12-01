@@ -85,3 +85,52 @@ export function seasonManager(host, episodes, esc, fa) {
   const seasons=[...new Set(episodes.map(e=>Number(e.season)))].sort((a,b)=>a-b);
   host.innerHTML='<section class="panel season-manager"><div class="section-head"><h2>مدیریت فصل‌ها و قسمت‌ها</h2><span>'+fa(episodes.length)+' قسمت</span></div>'+(!seasons.length?'<p>هنوز قسمتی ثبت نشده؛ اکسل وارد کن یا منابع را از Upera دریافت کن.</p>':seasons.map((season,i)=>'<details '+(i===0?'open':'')+'><summary>فصل '+fa(season)+' <span>'+fa(episodes.filter(e=>Number(e.season)===season).length)+' قسمت</span></summary><div class="season-rows">'+episodes.filter(e=>Number(e.season)===season).map(e=>'<a class="season-row" href="#edit/'+e.id+'?pane=links"><span>قسمت '+fa(e.episode)+'</span><strong>'+esc(e.title_fa||e.title)+'</strong><span>'+fa(e.availability?.versions||0)+' کیفیت / نسخه</span><span>'+(e.availability?.versions?"منابع ثبت شده":"لینک ناقص")+'</span><small>'+(e.published?"منتشرشده":"پیش‌نویس")+'</small></a>').join("")+'</div></details>').join(""))+'</section>';
 }
+
+/** Edit home configuration without copying catalog data into the UI. */
+export function homeLayoutEditor(host, initial, save, esc, facets={}) {
+  let config=JSON.parse(JSON.stringify(initial)), busy=false, serial=0;
+  config.sections ||= []; config.slides ||= [];
+  const labels={movie:'فیلم',series:'سریال',episode:'قسمت',dubbed:'دوبله',subtitled:'زیرنویس',free:'رایگان',paid:'خریدنی',latest:'جدیدترین',updated:'آخرین تغییر',rating:'امتیاز IMDb',year:'سال ساخت'};
+  const options=(values,current)=>'<option value="">همه</option>'+[...new Set([...values,current].filter(Boolean))].map(v=>'<option value="'+esc(v)+'" '+(v===current?'selected':'')+'>'+esc(labels[v]||v)+'</option>').join('');
+  const select=(key,values,current)=>'<label>'+esc(key[1])+'<select data-filter="'+key[0]+'">'+options(values,current||'')+'</select></label>';
+  const localDate=value=>{if(!value)return '';const d=new Date(value);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
+  const utcDate=value=>value?new Date(value).toISOString().replace('.000Z','Z'):null;
+  const ids=value=>value.split(/[,،\s]+/).filter(Boolean).map(Number);
+  function capture(){
+    host.querySelectorAll('[data-section]').forEach((el,i)=>{
+      const section=config.sections[i];section.title=el.querySelector('[name=title]').value;section.enabled=el.querySelector('[name=enabled]').checked;
+      section.limit=Number(el.querySelector('[name=limit]').value);section.title_ids=ids(el.querySelector('[name=title_ids]').value);
+      section.filters=Object.fromEntries([...el.querySelectorAll('[data-filter]')].map(input=>[input.dataset.filter,input.value]).filter(([,v])=>v));
+    });
+    host.querySelectorAll('[data-slide]').forEach((el,i)=>{
+      const slide=config.slides[i];slide.title_id=Number(el.querySelector('[name=title_id]').value);slide.enabled=el.querySelector('[name=enabled]').checked;
+      for(const field of ['image_mobile','image_web','image_tv'])slide[field]=el.querySelector('[name='+field+']').value.trim();
+      for(const field of ['starts_at','ends_at'])slide[field]=utcDate(el.querySelector('[name='+field+']').value);
+    });
+    config.automatic_slides=host.querySelector('[name=automatic_slides]').checked;
+  }
+  function move(list,index,delta){const target=index+delta;if(target<0||target>=list.length)return;[list[index],list[target]]=[list[target],list[index]];}
+  function draw(){
+    host.innerHTML='<form class="stack"><h2>مدیریت صفحه خانه</h2><p>ترتیب، تصویر و ردیف‌های وب، موبایل و تلویزیون از این تنظیمات مشترک دریافت می‌شوند. بخش خالی یا اثر منتشرنشده نمایش داده نمی‌شود.</p><div data-sections>'+config.sections.map((s,i)=>'<fieldset data-section="'+i+'"><legend>'+esc(s.title||'بخش جدید')+'</legend><label>عنوان<input name="title" maxlength="120" required value="'+esc(s.title||'')+'"></label><label>تعداد آثار<input name="limit" type="number" min="1" max="48" required value="'+(s.limit||12)+'"></label><label><input name="enabled" type="checkbox" '+(s.enabled!==false?'checked':'')+'>نمایش بخش</label><div class="settings-grid">'+select(['kind','نوع اثر'],['movie','series','episode'],s.filters?.kind)+select(['genre','ژانر'],facets.genre||[],s.filters?.genre)+select(['country','کشور'],facets.country||[],s.filters?.country)+select(['year','سال'],(facets.year||[]).map(String),s.filters?.year)+select(['language','نسخه'],['dubbed','subtitled'],s.filters?.language)+select(['access','دسترسی'],['free','paid'],s.filters?.access)+select(['sort','ترتیب آثار'],['latest','updated','rating','year'],s.filters?.sort)+'</div><label>انتخاب دستی آثار (شناسه‌ها با کاما؛ خالی یعنی استفاده از فیلترها)<input name="title_ids" dir="ltr" value="'+esc((s.title_ids||[]).join(','))+'"></label><div class="actions"><button type="button" data-action="section-up" data-index="'+i+'" '+(!i?'disabled':'')+'>بالاتر</button><button type="button" data-action="section-down" data-index="'+i+'" '+(i===config.sections.length-1?'disabled':'')+'>پایین‌تر</button><button type="button" data-action="section-delete" data-index="'+i+'">حذف از چیدمان</button></div></fieldset>').join('')+'</div><button type="button" data-action="section-add" '+(config.sections.length>=20?'disabled':'')+'>افزودن بخش</button><h3>اسلایدر</h3><label><input name="automatic_slides" type="checkbox" '+(config.automatic_slides?'checked':'')+'>در نبود اسلایدر فعال، تازه‌ترین آثار نمایش داده شوند</label><div data-slides>'+config.slides.map((s,i)=>'<fieldset data-slide="'+i+'"><legend>اسلایدر '+(i+1)+'</legend><label>شناسه اثر<input name="title_id" type="number" min="1" required value="'+(Number(s.title_id)||'')+'"></label><label><input name="enabled" type="checkbox" '+(s.enabled!==false?'checked':'')+'>فعال</label>'+[['image_mobile','تصویر موبایل'],['image_web','تصویر وب'],['image_tv','تصویر تلویزیون']].map(([key,label])=>'<label>'+label+'<input name="'+key+'" dir="ltr" value="'+esc(s[key]||'')+'" placeholder="https://… یا uploads/…"></label>').join('')+[['starts_at','شروع نمایش'],['ends_at','پایان نمایش']].map(([key,label])=>'<label>'+label+' (زمان محلی)<input name="'+key+'" type="datetime-local" value="'+localDate(s[key])+'"></label>').join('')+'<div class="actions"><button type="button" data-action="slide-up" data-index="'+i+'" '+(!i?'disabled':'')+'>بالاتر</button><button type="button" data-action="slide-down" data-index="'+i+'" '+(i===config.slides.length-1?'disabled':'')+'>پایین‌تر</button><button type="button" data-action="slide-delete" data-index="'+i+'">حذف از چیدمان</button></div></fieldset>').join('')+'</div><button type="button" data-action="slide-add" '+(config.slides.length>=20?'disabled':'')+'>افزودن اسلایدر</button><button type="submit" class="primary">ذخیره چیدمان خانه</button><p data-message role="status"></p></form>';
+    host.querySelectorAll('[data-action]').forEach(button=>button.onclick=()=>{
+      if(busy)return;capture();const action=button.dataset.action,index=Number(button.dataset.index);
+      if(action==='section-add')config.sections.push({id:'section-'+Date.now()+'-'+serial++,title:'بخش جدید',enabled:true,limit:12,filters:{},title_ids:[]});
+      else if(action==='slide-add')config.slides.push({title_id:'',enabled:true});
+      else if(action==='section-delete')config.sections.splice(index,1);
+      else if(action==='slide-delete')config.slides.splice(index,1);
+      else if(action.startsWith('section-'))move(config.sections,index,action.endsWith('up')?-1:1);
+      else move(config.slides,index,action.endsWith('up')?-1:1);
+      draw();
+    });
+    host.querySelector('form').onsubmit=async event=>{
+      event.preventDefault();if(busy)return;capture();busy=true;
+      const controls=[...host.querySelectorAll('button,input,select')], disabled=controls.map(el=>el.disabled);
+      controls.forEach(el=>el.disabled=true);
+      const message=host.querySelector('[data-message]');message.textContent='در حال ذخیره…';
+      try{const response=await save(config);if(!response.saved)throw Error('ذخیره انجام نشد.');config=response.layout||config;draw();host.querySelector('[data-message]').textContent='چیدمان خانه ذخیره شد.';}
+      catch(error){message.textContent=error.message;}
+      finally{busy=false;controls.forEach((el,i)=>el.disabled=disabled[i]);}
+    };
+  }
+  draw();
+}

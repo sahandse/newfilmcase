@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/title_item.dart';
+import '../models/home_feed.dart';
 
 /// The deployed Filmcase API is the only authoritative catalog.
 class ApiService {
@@ -21,7 +22,7 @@ class ApiService {
   }
 
   Future<Map<String, dynamic>> _get(String route, [Map<String, String> params = const {}]) async {
-    final uri = _base.replace(queryParameters: {..._base.queryParameters, 'route': route, ...params});
+    final uri = _base.replace(queryParameters: {..._base.queryParameters, ...params, 'route': route});
     final key = uri.toString();
     final existing = _pending[key];
     if (existing != null) return existing;
@@ -48,7 +49,7 @@ class ApiService {
     if (value is List) return value.map((v) => _normalize(v)).toList();
     if (value is String) {
       if (value.trim() == 'N/A' || value.trim().isEmpty) return null;
-      if (['poster', 'backdrop', 'trailer', 'stream_url', 'download_url', 'purchase_url'].contains(key)) {
+      if (['poster', 'backdrop', 'trailer', 'stream_url', 'download_url', 'purchase_url', 'image', 'image_mobile', 'image_web', 'image_tv'].contains(key)) {
         final uri = _base.resolve(value);
         if (!['http', 'https'].contains(uri.scheme) || uri.userInfo.isNotEmpty) return null;
         return uri.toString();
@@ -70,16 +71,20 @@ class ApiService {
     return raw.map(_title).toList();
   }
 
+  Future<HomeFeed> getHomeLayout() async => HomeFeed.fromJson(_normalize(await _get('home')) as Map<String, dynamic>);
+
   Future<Map<String, List<TitleItem>>> getHomeFeed() async {
     final data = await _get('home');
     return {for (final key in ['latest', 'movies', 'series', 'dubbed', 'episodes'])
       key: _items(data[key] ?? [])};
   }
 
-  Future<List<TitleItem>> searchCatalog({String query = '', String kind = '', String language = '', String genre = '', String country = '', int page = 1}) async {
+  Future<List<TitleItem>> searchCatalog({String query = '', String kind = '', String language = '', String genre = '', String country = '', int page = 1, Map<String, String> filters = const {}}) async {
     final data = await _get('catalog', {
       'q': query.trim(), 'kind': kind, 'language': language,
       'genre': genre, 'country': country, 'page': '$page', 'limit': '48',
+      for (final key in ['kind','language','genre','country','year','access','sort','min_rating','max_rating','quality','rated'])
+        if (filters.containsKey(key)) key: filters[key]!,
     });
     return _items(data['items']);
   }

@@ -7,8 +7,9 @@ import '../widgets/movie_card.dart';
 import 'detail_screen.dart';
 
 class SearchScreen extends StatefulWidget {
+  final Map<String, String> initialFilters;
   final String initialKind, initialLanguage, initialGenre, initialCountry;
-  const SearchScreen({super.key, this.initialKind = '', this.initialLanguage = '', this.initialGenre = '', this.initialCountry = ''});
+  const SearchScreen({super.key, this.initialFilters = const {}, this.initialKind = '', this.initialLanguage = '', this.initialGenre = '', this.initialCountry = ''});
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -28,7 +29,7 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   void initState() {
     super.initState();
-    _selectedKind = widget.initialKind;
+    _selectedKind = widget.initialFilters['kind'] ?? widget.initialKind;
     _performSearch('');
   }
 
@@ -45,7 +46,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final request = ++_request;
     List<TitleItem> items;
     try { items = await _apiService.searchCatalog(
-      query: query,
+      query: query, filters: {...widget.initialFilters, 'kind': _selectedKind},
       kind: _selectedKind, language: widget.initialLanguage, genre: widget.initialGenre, country: widget.initialCountry,
     ); } catch (_) {
       if (mounted && request == _request) setState(() { _failed = true; _isLoading = false; });

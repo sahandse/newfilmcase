@@ -23,6 +23,8 @@ jobs:
         run: php tests/run.php
       - name: Test cinema feeds without network dependencies
         run: php tests/cinema_feed.php
+      - name: Test shared home layout and publication boundaries
+        run: php tests/home_layout.php
       - name: Test series spreadsheet import
         run: php tests/series_sheet.php
       - name: Test OMDb people and metadata
@@ -38,6 +40,7 @@ jobs:
           node --check public/assets/app.js
           node --check public/assets/ui.js
           node --check public/assets/studio.js
+          node tests/home-layout-ui.mjs
           node tests/api-failure.mjs
           node tests/service-worker.mjs
           node tests/media-links.mjs
