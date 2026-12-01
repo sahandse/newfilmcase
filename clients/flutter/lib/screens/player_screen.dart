@@ -34,11 +34,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
     if (widget.customUrl != null && widget.customUrl!.isNotEmpty) {
       return widget.customUrl;
     }
-    for (final key in ['dubbed', 'subtitled']) {
+    for (final key in ['dubbed', 'subtitled', ...widget.item.groups.keys.where((key) => key != 'dubbed' && key != 'subtitled')]) {
       final list = widget.item.groups[key] ?? [];
       for (final v in list) {
         if (v.streamUrl != null && v.streamUrl!.isNotEmpty) return v.streamUrl;
-        if (v.downloadUrl != null && v.downloadUrl!.isNotEmpty) return v.downloadUrl;
       }
     }
     return null;
@@ -71,7 +70,12 @@ class _PlayerScreenState extends State<PlayerScreen> {
       _controller = ctrl;
       await ctrl.initialize();
       ctrl.addListener(() {
-        if (mounted) setState(() {});
+        if (mounted) setState(() {
+          if (ctrl.value.hasError) {
+            _hasError = true;
+            _errorMessage = 'خطا در پخش ویدیو. اتصال و نسخه انتخابی را بررسی کنید.';
+          }
+        });
       });
       await ctrl.play();
       if (mounted) {
