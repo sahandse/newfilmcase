@@ -43,7 +43,7 @@ class Top10Card extends StatelessWidget {
                   foreground: Paint()
                     ..style = PaintingStyle.stroke
                     ..strokeWidth = 2.5
-                    ..color = AppTheme.primary.withOpacity(0.5),
+                    ..color = Theme.of(context).colorScheme.primary.withValues(alpha: 0.5),
                 ),
               ),
             ),
@@ -60,10 +60,10 @@ class Top10Card extends StatelessWidget {
                     height: cardHeight,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(14),
-                      color: AppTheme.surfaceElevated,
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.4),
+                          color: Colors.black.withValues(alpha: 0.4),
                           blurRadius: 8,
                           offset: const Offset(0, 4),
                         ),
@@ -78,7 +78,7 @@ class Top10Card extends StatelessWidget {
                             Image.network(
                               item.poster!,
                               fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Container(color: AppTheme.surfaceElevated),
+                              errorBuilder: (_, __, ___) => Container(color: Theme.of(context).colorScheme.surfaceContainerHighest),
                             ),
                           // Dark gradient overlay
                           Container(
@@ -88,7 +88,7 @@ class Top10Card extends StatelessWidget {
                                 end: Alignment.bottomCenter,
                                 colors: [
                                   Colors.transparent,
-                                  Colors.black.withOpacity(0.8),
+                                  Colors.black.withValues(alpha: 0.8),
                                 ],
                                 stops: const [0.5, 1.0],
                               ),
@@ -111,8 +111,8 @@ class Top10Card extends StatelessWidget {
                       item.displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppTheme.textPrimary,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                         fontFamily: AppTheme.fontFamily,

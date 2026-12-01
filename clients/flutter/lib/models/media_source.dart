@@ -5,6 +5,7 @@ class MediaVersion {
   final String accessMode;
   final String? streamUrl;
   final String? downloadUrl;
+  final String? purchaseUrl;
 
   MediaVersion({
     required this.id,
@@ -13,6 +14,7 @@ class MediaVersion {
     required this.accessMode,
     this.streamUrl,
     this.downloadUrl,
+    this.purchaseUrl,
   });
 
   String get qualityDisplay {
@@ -40,6 +42,7 @@ class MediaVersion {
       accessMode: json['access_mode']?.toString() ?? 'free',
       streamUrl: json['stream_url']?.toString(),
       downloadUrl: json['download_url']?.toString(),
+      purchaseUrl: json['purchase_url']?.toString(),
     );
   }
 }

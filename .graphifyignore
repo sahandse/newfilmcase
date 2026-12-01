@@ -1,0 +1,17 @@
+.tools/
+.git/
+node_modules/
+graphify-out/
+dist/
+storage/
+data/
+config.local.php
+clients/flutter/.dart_tool/
+clients/flutter/build/
+clients/flutter/assets/data/
+*.lock
+*.sqlite
+*.sql
+*.keystore
+*.jks
+.env*

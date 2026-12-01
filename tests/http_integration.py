@@ -72,6 +72,14 @@ $c=new Filmcase\\Catalog($db);$c->upsert(['id'=>'http-unit-only','name'=>'HTTP u
         call('admin/media', {'title_id': 1, 'code': '3087506-0-720', 'access_mode': 'paid', 'purchase_url': 'https://example.test/buy', 'stream_url': 'https://filmcase.upera.tv/3087506-0-720.mp4'}, csrf)
         assert call('title&id=1')[1]['groups']['dubbed'][0]['stream_url'] is None
         assert call('home')[1]['latest'][0]['id'] == 1
+        assert call('admin/home-layout', {'sections': [], 'slides': []})[0] == 403
+        layout = {'sections': [{'id':'editorial', 'title':'انتخاب مدیر', 'enabled':True, 'filters':{'kind':'movie'}, 'limit':4}], 'slides': [{'title_id':1, 'enabled':True, 'image_mobile':'https://example.test/hero.jpg'}], 'automatic_slides':False}
+        assert call('admin/home-layout', layout, csrf)[1]['saved']
+        home = call('home')[1]
+        assert home['sections'][0]['title'] == 'انتخاب مدیر'
+        assert home['slides'][0]['item']['id'] == 1
+        assert home['slides'][0]['item']['groups']['dubbed'][0]['stream_url'] is None
+        assert call('admin/home-layout')[1]['sections'][0]['id'] == 'editorial'
         assert call('catalog&language=subtitled')[1]['total'] == 1
         assert call('admin/status')[1]['metrics']['published'] == 1
         assert call('admin/bulk-publish', {'ids': [1], 'published': False})[0] == 403
@@ -81,6 +89,8 @@ $c=new Filmcase\\Catalog($db);$c->upsert(['id'=>'http-unit-only','name'=>'HTTP u
         assert call('admin/catalog&status=draft')[1]['total'] == 1
         assert call('admin/status')[1]['metrics']['draft'] == 1
         assert call('home')[1]['latest'] == []
+        assert call('home')[1]['sections'] == []
+        assert call('home')[1]['slides'] == []
         assert call('admin/logs&status=invalid')[0] == 422
         assert call('admin/logs&status=error')[0] == 200
         call('admin/publish', {'id': 1, 'published': False}, csrf)
@@ -90,6 +100,7 @@ $c=new Filmcase\\Catalog($db);$c->upsert(['id'=>'http-unit-only','name'=>'HTTP u
         assert call('install.php')[0] == 404  # unknown API route cannot invoke installer
         call('logout', {}, csrf)
         assert call('admin/status')[0] == 401
+        assert call('admin/home-layout')[0] == 401
         print('HTTP integration passed: authentication, CSRF, shared admin/web data, language groups, paid-link protection, publication and logout.')
     finally:
         server.terminate(); server.wait(timeout=5)

@@ -1,186 +1,187 @@
+import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart' show rootBundle;
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import '../models/title_item.dart';
+import '../models/home_feed.dart';
 
+class ApiException implements Exception {
+  final String message;
+  final int? statusCode;
+  final bool isOffline;
+  final bool isTimeout;
+
+  const ApiException(
+    this.message, {
+    this.statusCode,
+    this.isOffline = false,
+    this.isTimeout = false,
+  });
+
+  @override
+  String toString() => message;
+}
+
+class _CacheEntry {
+  final Map<String, dynamic> data;
+  final DateTime expiresAt;
+  _CacheEntry(this.data, this.expiresAt);
+  bool get isExpired => DateTime.now().isAfter(expiresAt);
+}
+
+/// The deployed Filmcase API is the only authoritative catalog.
 class ApiService {
-  static const String githubPagesData = 'https://sahandse.github.io/newfilmcase/data';
-  static const String localEmulatorBase = 'http://10.0.2.2:8000/api.php';
-  static const String localHostBase = 'http://127.0.0.1:8000/api.php';
-
+  static const String baseUrl = String.fromEnvironment(
+    'FILMCASE_API_URL', defaultValue: 'https://filmcase.ir/api.php',
+  );
   final http.Client _client;
-  static Map<String, dynamic>? _cachedTitlesMap;
-  static List<TitleItem>? _cachedCatalogList;
+  final Uri _base;
+  final Duration timeout;
+  final Duration cacheTtl;
+  final int maxRetries;
+  final Map<String, Future<Map<String, dynamic>>> _pending = {};
+  final Map<String, _CacheEntry> _cache = {};
 
-  ApiService({http.Client? client}) : _client = client ?? http.Client();
-
-  /// Returns the complete home feed (hero slider items, movies, series, dubbed).
-  /// Falls back to bundled offline assets to guarantee the app is NEVER empty.
-  Future<Map<String, List<TitleItem>>> getHomeFeed() async {
-    // 1. Try Live GitHub Pages remote CDN first
-    try {
-      final res = await _client
-          .get(Uri.parse('$githubPagesData/home.json'))
-          .timeout(const Duration(seconds: 4));
-      if (res.statusCode == 200) {
-        final data = json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-        final parsed = _parseHomeJson(data);
-        if ((parsed['latest'] ?? []).isNotEmpty) {
-          return parsed;
-        }
-      }
-    } catch (_) {}
-
-    // 2. Try Local Development Backend if reachable
-    try {
-      final res = await _client
-          .get(Uri.parse('$localEmulatorBase?route=home'))
-          .timeout(const Duration(milliseconds: 800));
-      if (res.statusCode == 200) {
-        final data = json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-        final parsed = _parseHomeJson(data);
-        if ((parsed['latest'] ?? []).isNotEmpty) {
-          return parsed;
-        }
-      }
-    } catch (_) {}
-
-    // 3. Guaranteed bundled asset fallback: instant 0ms offline display
-    try {
-      final raw = await rootBundle.loadString('assets/data/home.json');
-      final data = json.decode(raw) as Map<String, dynamic>;
-      return _parseHomeJson(data);
-    } catch (e) {
-      if (kDebugMode) print('Asset home load error: $e');
+  ApiService({
+    http.Client? client,
+    String? endpoint,
+    this.timeout = const Duration(seconds: 12),
+    this.cacheTtl = const Duration(minutes: 5),
+    this.maxRetries = 0,
+  })  : _client = client ?? http.Client(),
+        _base = Uri.parse(endpoint ?? baseUrl) {
+    if (!_base.hasAuthority || _base.userInfo.isNotEmpty ||
+        !['https', 'http'].contains(_base.scheme)) {
+      throw const FormatException('Invalid Filmcase API URL');
     }
-
-    return {
-      'latest': [],
-      'movies': [],
-      'series': [],
-      'dubbed': [],
-    };
   }
 
-  Map<String, List<TitleItem>> _parseHomeJson(Map<String, dynamic> data) {
-    List<TitleItem> parseList(dynamic raw) {
-      if (raw is! List) return [];
-      return raw
-          .map((item) => TitleItem.fromJson(item as Map<String, dynamic>))
-          .toList();
-    }
+  void clearCache() => _cache.clear();
 
-    final latest = parseList(data['latest']);
-    var movies = parseList(data['movies']);
-    var series = parseList(data['series']);
-    var dubbed = parseList(data['dubbed']);
-
-    // If sub-lists are empty in API, split from latest
-    if (movies.isEmpty && latest.isNotEmpty) {
-      movies = latest.where((t) => !t.isSeries).toList();
+  Future<Map<String, dynamic>> _get(
+    String route, [
+    Map<String, String> params = const {},
+    bool forceRefresh = false,
+  ]) async {
+    final uri = _base.replace(queryParameters: {..._base.queryParameters, ...params, 'route': route});
+    final key = uri.toString();
+    if (!forceRefresh && cacheTtl > Duration.zero) {
+      final cached = _cache[key];
+      if (cached != null && !cached.isExpired) {
+        return cached.data;
+      }
     }
-    if (series.isEmpty && latest.isNotEmpty) {
-      series = latest.where((t) => t.isSeries).toList();
+    final existing = _pending[key];
+    if (existing != null) return existing;
+    final request = _requestWithRetry(uri).then((data) {
+      if (cacheTtl > Duration.zero) {
+        _cache[key] = _CacheEntry(data, DateTime.now().add(cacheTtl));
+      }
+      return data;
+    });
+    _pending[key] = request;
+    try {
+      return await request;
+    } finally {
+      if (identical(_pending[key], request)) _pending.remove(key);
     }
-    if (dubbed.isEmpty && latest.isNotEmpty) {
-      dubbed = latest.where((t) => t.hasDubbed).toList();
-    }
-
-    return {
-      'latest': latest,
-      'movies': movies,
-      'series': series,
-      'dubbed': dubbed,
-    };
   }
 
-  /// Search catalog by query or category/kind with instant offline fallback
-  Future<List<TitleItem>> searchCatalog({String query = '', String kind = ''}) async {
-    List<TitleItem> allItems = [];
-
-    // Check memory cache first
-    if (_cachedCatalogList != null && _cachedCatalogList!.isNotEmpty) {
-      allItems = _cachedCatalogList!;
-    } else {
-      // 1. Try remote
+  Future<Map<String, dynamic>> _requestWithRetry(Uri uri) async {
+    for (int attempt = 0; attempt <= maxRetries; attempt++) {
       try {
-        final res = await _client
-            .get(Uri.parse('$githubPagesData/catalog.json'))
-            .timeout(const Duration(seconds: 4));
-        if (res.statusCode == 200) {
-          final data = json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-          final items = data['items'] as List<dynamic>? ?? [];
-          allItems = items.map((i) => TitleItem.fromJson(i as Map<String, dynamic>)).toList();
-          _cachedCatalogList = allItems;
+        return await _request(uri);
+      } on TimeoutException {
+        if (attempt == maxRetries) rethrow;
+      } on SocketException {
+        if (attempt == maxRetries) {
+          throw const ApiException(
+            'اتصال به اینترنت برقرار نیست.',
+            isOffline: true,
+          );
         }
-      } catch (_) {}
-
-      // 2. Fallback to bundled asset
-      if (allItems.isEmpty) {
-        try {
-          final raw = await rootBundle.loadString('assets/data/catalog.json');
-          final data = json.decode(raw) as Map<String, dynamic>;
-          final items = data['items'] as List<dynamic>? ?? [];
-          allItems = items.map((i) => TitleItem.fromJson(i as Map<String, dynamic>)).toList();
-          _cachedCatalogList = allItems;
-        } catch (e) {
-          if (kDebugMode) print('Asset catalog load error: $e');
-        }
+      } on http.ClientException catch (e) {
+        final isServerError = e.message.contains('API HTTP 5');
+        if (!isServerError || attempt == maxRetries) rethrow;
       }
+      await Future.delayed(Duration(milliseconds: 300 * (attempt + 1)));
     }
-
-    var filtered = List<TitleItem>.from(allItems);
-    if (query.trim().isNotEmpty) {
-      final q = query.trim().toLowerCase();
-      filtered = filtered.where((t) {
-        return t.displayName.toLowerCase().contains(q) ||
-            t.title.toLowerCase().contains(q) ||
-            (t.genre?.toLowerCase().contains(q) ?? false) ||
-            t.year.contains(q);
-      }).toList();
-    }
-
-    if (kind.isNotEmpty) {
-      filtered = filtered.where((t) => t.kind == kind).toList();
-    }
-
-    return filtered;
+    throw const ApiException('خطای ناشناخته در ارتباط با سرور');
   }
 
-  /// Fetches single title detail including full episodes, seasons and media sources
+  Future<Map<String, dynamic>> _request(Uri uri) async {
+    final res = await _client.get(uri, headers: {'Accept': 'application/json'}).timeout(timeout);
+    if (res.statusCode != 200) throw http.ClientException('API HTTP ${res.statusCode}', uri);
+    final data = jsonDecode(utf8.decode(res.bodyBytes));
+    if (data is! Map<String, dynamic> || data.containsKey('error')) {
+      throw const FormatException('Invalid Filmcase response');
+    }
+    return data;
+  }
+
+  dynamic _normalize(dynamic value, [String key = '']) {
+    if (value is Map<String, dynamic>) {
+      return value.map((k, v) => MapEntry(k, _normalize(v, k)));
+    }
+    if (value is List) return value.map((v) => _normalize(v)).toList();
+    if (value is String) {
+      if (value.trim() == 'N/A' || value.trim().isEmpty) return null;
+      if (['poster', 'backdrop', 'trailer', 'stream_url', 'download_url', 'purchase_url', 'image', 'image_mobile', 'image_web', 'image_tv'].contains(key)) {
+        final uri = _base.resolve(value);
+        if (!['http', 'https'].contains(uri.scheme) || uri.userInfo.isNotEmpty) return null;
+        return uri.toString();
+      }
+    }
+    return value;
+  }
+
+  TitleItem _title(dynamic raw) {
+    if (raw is! Map<String, dynamic>) throw const FormatException('Invalid catalog title');
+    final normalized = _normalize(raw) as Map<String, dynamic>;
+    final title = TitleItem.fromJson(normalized);
+    if (title.id <= 0) throw const FormatException('Invalid title ID');
+    return title;
+  }
+
+  List<TitleItem> _items(dynamic raw) {
+    if (raw is! List) throw const FormatException('Missing catalog items');
+    return raw.map(_title).toList();
+  }
+
+  Future<HomeFeed> getHomeLayout() async => HomeFeed.fromJson(_normalize(await _get('home')) as Map<String, dynamic>);
+
+  Future<Map<String, List<TitleItem>>> getHomeFeed() async {
+    final data = await _get('home');
+    return {for (final key in ['latest', 'movies', 'series', 'dubbed', 'episodes'])
+      key: _items(data[key] ?? [])};
+  }
+
+  Future<List<TitleItem>> searchCatalog({String query = '', String kind = '', String language = '', String genre = '', String country = '', int page = 1, Map<String, String> filters = const {}}) async {
+    final data = await _get('catalog', {
+      'q': query.trim(), 'kind': kind, 'language': language,
+      'genre': genre, 'country': country, 'page': '$page', 'limit': '48',
+      for (final key in ['kind','language','genre','country','year','access','sort','min_rating','max_rating','quality','rated'])
+        if (filters.containsKey(key)) key: filters[key]!,
+    });
+    return _items(data['items']);
+  }
+
+  Future<Map<String, dynamic>> getPublicFeed(String route, [Map<String, String> params = const {}]) async {
+    if (!['catalog', 'facets', 'home', 'news', 'calendar', 'boxoffice'].contains(route)) {
+      throw ArgumentError.value(route, 'route', 'Not a public feed');
+    }
+    return _normalize(await _get(route, params)) as Map<String, dynamic>;
+  }
+
   Future<TitleItem?> getTitleDetail(int id) async {
-    // Check in-memory titles cache
-    if (_cachedTitlesMap != null && _cachedTitlesMap!.containsKey(id.toString())) {
-      return TitleItem.fromJson(_cachedTitlesMap![id.toString()] as Map<String, dynamic>);
-    }
-
-    // 1. Try remote live data
     try {
-      final res = await _client
-          .get(Uri.parse('$githubPagesData/titles.json'))
-          .timeout(const Duration(seconds: 4));
-      if (res.statusCode == 200) {
-        final data = json.decode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
-        _cachedTitlesMap = data;
-        if (data.containsKey(id.toString())) {
-          return TitleItem.fromJson(data[id.toString()] as Map<String, dynamic>);
-        }
-      }
-    } catch (_) {}
-
-    // 2. Try bundled asset titles
-    try {
-      final raw = await rootBundle.loadString('assets/data/titles.json');
-      final data = json.decode(raw) as Map<String, dynamic>;
-      _cachedTitlesMap = data;
-      if (data.containsKey(id.toString())) {
-        return TitleItem.fromJson(data[id.toString()] as Map<String, dynamic>);
-      }
-    } catch (e) {
-      if (kDebugMode) print('Asset titles load error: $e');
+      final data = await _get('title', {'id': '$id'});
+      return _title(data);
+    } on http.ClientException catch (e) {
+      if (e.message == 'API HTTP 404') return null;
+      rethrow;
     }
-
-    return null;
   }
+
+  void close() => _client.close();
 }

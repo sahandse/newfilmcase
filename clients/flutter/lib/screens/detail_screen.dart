@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/title_item.dart';
-import '../models/episode_item.dart';
 import '../models/media_source.dart';
 import '../services/api_service.dart';
 import '../services/favorites_service.dart';
@@ -29,6 +29,7 @@ class _DetailScreenState extends State<DetailScreen> {
   final ApiService _apiService = ApiService();
   late TitleItem _title;
   bool _isLoading = true;
+  bool _failed = false;
   bool _isBookmarked = false;
   int _userRating = 0;
 
@@ -37,11 +38,17 @@ class _DetailScreenState extends State<DetailScreen> {
     super.initState();
     if (widget.initialTitle != null) {
       _title = widget.initialTitle!;
-      _isLoading = false;
+      _isLoading = true;
     }
     _fetchDetail();
     _checkBookmark();
     _loadUserRating();
+  }
+
+  @override
+  void dispose() {
+    _apiService.close();
+    super.dispose();
   }
 
   Future<void> _loadUserRating() async {
@@ -62,7 +69,7 @@ class _DetailScreenState extends State<DetailScreen> {
             'امتیاز ${PersianUtils.toPersianDigits(stars.toString())} از ۱۰ ثبت شد.',
             style: const TextStyle(fontFamily: AppTheme.fontFamily),
           ),
-          backgroundColor: AppTheme.surfaceElevated,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           duration: const Duration(seconds: 2),
         ),
       );
@@ -70,10 +77,13 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Future<void> _fetchDetail() async {
-    final detail = await _apiService.getTitleDetail(widget.titleId);
+    if (mounted) setState(() { _isLoading = true; _failed = false; });
+    TitleItem? detail;
+    try { detail = await _apiService.getTitleDetail(widget.titleId); } catch (_) {}
+    if (detail == null && mounted) { setState(() { _failed = true; _isLoading = false; }); return; }
     if (detail != null && mounted) {
       setState(() {
-        _title = detail;
+        _title = detail!;
         _isLoading = false;
       });
     }
@@ -96,10 +106,21 @@ class _DetailScreenState extends State<DetailScreen> {
             newStatus ? 'به لیست من اضافه شد.' : 'از لیست من حذف شد.',
             style: const TextStyle(fontFamily: AppTheme.fontFamily),
           ),
-          backgroundColor: AppTheme.surfaceElevated,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           duration: const Duration(seconds: 2),
         ),
       );
+    }
+  }
+
+  void _openEpisode(int id) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailScreen(titleId: id)));
+  }
+
+  Future<void> _openLink(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.scheme != 'https' || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('امکان باز کردن لینک وجود ندارد.')));
     }
   }
 
@@ -118,13 +139,14 @@ class _DetailScreenState extends State<DetailScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
+      return Scaffold(
         body: Center(
-          child: CircularProgressIndicator(color: AppTheme.primary),
+          child: CircularProgressIndicator(color: Theme.of(context).colorScheme.primary),
         ),
       );
     }
 
+    if (_failed) return Scaffold(appBar: AppBar(), body: Center(child: TextButton(onPressed: _fetchDetail, child: const Text('اثر در دسترس نیست؛ تلاش دوباره'))));
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -153,7 +175,7 @@ class _DetailScreenState extends State<DetailScreen> {
                   ),
                   child: Icon(
                     _isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-                    color: _isBookmarked ? AppTheme.primary : Colors.white,
+                    color: _isBookmarked ? Theme.of(context).colorScheme.primary : Colors.white,
                     size: 20,
                   ),
                 ),
@@ -169,7 +191,7 @@ class _DetailScreenState extends State<DetailScreen> {
                     Image.network(
                       _title.backdrop ?? _title.poster!,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(color: AppTheme.surfaceElevated),
+                      errorBuilder: (_, __, ___) => Container(color: Theme.of(context).colorScheme.surfaceContainerHighest),
                     ),
                   Container(
                     decoration: BoxDecoration(
@@ -177,10 +199,10 @@ class _DetailScreenState extends State<DetailScreen> {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Colors.black.withOpacity(0.3),
+                          Colors.black.withValues(alpha: 0.3),
                           Colors.transparent,
-                          AppTheme.background.withOpacity(0.8),
-                          AppTheme.background,
+                          Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.8),
+                          Theme.of(context).scaffoldBackgroundColor,
                         ],
                         stops: const [0.0, 0.3, 0.75, 1.0],
                       ),
@@ -220,8 +242,8 @@ class _DetailScreenState extends State<DetailScreen> {
                   // Persian Title
                   Text(
                     _title.displayName,
-                    style: const TextStyle(
-                      color: AppTheme.textPrimary,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 22,
                       fontWeight: FontWeight.w900,
                       fontFamily: AppTheme.fontFamily,
@@ -233,8 +255,8 @@ class _DetailScreenState extends State<DetailScreen> {
                     const SizedBox(height: 4),
                     Text(
                       _title.title,
-                      style: const TextStyle(
-                        color: AppTheme.textMuted,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                       ),
@@ -251,13 +273,13 @@ class _DetailScreenState extends State<DetailScreen> {
                         return Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: Colors.white.withOpacity(0.06),
+                            color: Colors.white.withValues(alpha: 0.06),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             g.trim(),
-                            style: const TextStyle(
-                              color: AppTheme.textSecondary,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                               fontSize: 11,
                               fontFamily: AppTheme.fontFamily,
                             ),
@@ -273,9 +295,9 @@ class _DetailScreenState extends State<DetailScreen> {
                     children: [
                       Expanded(
                         child: ElevatedButton.icon(
-                          onPressed: () => _playVideo(),
+                          onPressed: _title.isSeries ? (_title.episodes.isEmpty ? null : () => _openEpisode(_title.episodes.first.id)) : () => _playVideo(),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.primary,
+                            backgroundColor: Theme.of(context).colorScheme.primary,
                             foregroundColor: Colors.black,
                             padding: const EdgeInsets.symmetric(vertical: 13),
                             shape: RoundedRectangleBorder(
@@ -297,8 +319,8 @@ class _DetailScreenState extends State<DetailScreen> {
                       OutlinedButton.icon(
                         onPressed: _toggleBookmark,
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppTheme.textPrimary,
-                          side: BorderSide(color: Colors.white.withOpacity(0.2)),
+                          foregroundColor: Theme.of(context).colorScheme.onSurface,
+                          side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
@@ -306,7 +328,7 @@ class _DetailScreenState extends State<DetailScreen> {
                         ),
                         icon: Icon(
                           _isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-                          color: _isBookmarked ? AppTheme.primary : AppTheme.textPrimary,
+                          color: _isBookmarked ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurface,
                         ),
                         label: const Text(
                           'لیست من',
@@ -321,9 +343,9 @@ class _DetailScreenState extends State<DetailScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
-                      color: AppTheme.surfaceElevated,
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white.withOpacity(0.06)),
+                      border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -331,10 +353,10 @@ class _DetailScreenState extends State<DetailScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
+                            Text(
                               'امتیاز شما به این اثر',
                               style: TextStyle(
-                                color: AppTheme.textPrimary,
+                                color: Theme.of(context).colorScheme.onSurface,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 fontFamily: AppTheme.fontFamily,
@@ -343,8 +365,8 @@ class _DetailScreenState extends State<DetailScreen> {
                             if (_userRating > 0)
                               Text(
                                 '${PersianUtils.toPersianDigits(_userRating.toString())} / ۱۰',
-                                style: const TextStyle(
-                                  color: AppTheme.primary,
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.primary,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w800,
                                   fontFamily: AppTheme.fontFamily,
@@ -362,7 +384,7 @@ class _DetailScreenState extends State<DetailScreen> {
                               onTap: () => _setUserRating(star),
                               child: Icon(
                                 active ? Icons.star_rounded : Icons.star_border_rounded,
-                                color: active ? AppTheme.primary : AppTheme.textMuted,
+                                color: active ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
                                 size: 24,
                               ),
                             );
@@ -374,11 +396,11 @@ class _DetailScreenState extends State<DetailScreen> {
                   const SizedBox(height: 20),
 
                   // Synopsis (خلاصه داستان)
-                  if (_title.plotFa != null && _title.plotFa!.isNotEmpty) ...[
-                    const Text(
+                  if ((_title.plotFa ?? _title.plot ?? '').isNotEmpty) ...[
+                    Text(
                       'خلاصه داستان',
                       style: TextStyle(
-                        color: AppTheme.textPrimary,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
                         fontFamily: AppTheme.fontFamily,
@@ -386,9 +408,9 @@ class _DetailScreenState extends State<DetailScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      _title.plotFa!,
-                      style: const TextStyle(
-                        color: AppTheme.textSecondary,
+                      (_title.plotFa?.isNotEmpty == true ? _title.plotFa : _title.plot) ?? '',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 13,
                         height: 1.6,
                         fontFamily: AppTheme.fontFamily,
@@ -397,14 +419,22 @@ class _DetailScreenState extends State<DetailScreen> {
                     const SizedBox(height: 24),
                   ],
 
+                  if (_title.omdb.isNotEmpty) ...[
+                    Text('اطلاعات اثر', style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    for (final entry in {'Director':'کارگردان','Actors':'بازیگران','Writer':'نویسنده','Country':'کشور','Language':'زبان','Awards':'جوایز','Runtime':'مدت زمان','Rated':'رده‌بندی سنی'}.entries)
+                      if (_title.omdb[entry.key] != null && _title.omdb[entry.key] != 'N/A' && _title.omdb[entry.key].toString().isNotEmpty)
+                        Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Text('${entry.value}: ${_title.omdb[entry.key]}', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))),
+                    const SizedBox(height: 16),
+                  ],
                   // If SERIES: Show Filimo Season Selector & Episodes
                   if (_title.isSeries) ...[
                     const Divider(color: Colors.white10),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'فصل‌ها و قسمت‌ها',
                       style: TextStyle(
-                        color: AppTheme.textPrimary,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                         fontFamily: AppTheme.fontFamily,
@@ -413,28 +443,17 @@ class _DetailScreenState extends State<DetailScreen> {
                     const SizedBox(height: 12),
                     SeasonSelectorWidget(
                       episodes: _title.episodes,
-                      onEpisodePlay: (ep) => _playVideo(
-                        title: '${_title.displayName} - فصل ${PersianUtils.toPersianDigits(ep.season)} قسمت ${PersianUtils.toPersianDigits(ep.episode)}',
-                      ),
-                      onEpisodeDownload: (ep) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'لینک‌های دانلود قسمت ${PersianUtils.toPersianDigits(ep.episode)} آماده است.',
-                              style: const TextStyle(fontFamily: AppTheme.fontFamily),
-                            ),
-                          ),
-                        );
-                      },
+                      onEpisodePlay: (ep) => _openEpisode(ep.id),
+                      onEpisodeDownload: (ep) => _openEpisode(ep.id),
                     ),
                   ] else ...[
                     // If MOVIE: Show Download and Play Qualities Sheet
                     const Divider(color: Colors.white10),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'انتخاب کیفیت پخش و دانلود',
                       style: TextStyle(
-                        color: AppTheme.textPrimary,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                         fontFamily: AppTheme.fontFamily,
@@ -466,12 +485,12 @@ class _DetailScreenState extends State<DetailScreen> {
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppTheme.surfaceElevated,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Text(
+        child: Text(
           'لینک پخش یا دانلود برای این اثر ثبت نشده است.',
-          style: TextStyle(color: AppTheme.textMuted, fontFamily: AppTheme.fontFamily, fontSize: 13),
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontFamily: AppTheme.fontFamily, fontSize: 13),
         ),
       );
     }
@@ -480,29 +499,29 @@ class _DetailScreenState extends State<DetailScreen> {
       children: allVersions.map((entry) {
         final v = entry['version'] as MediaVersion;
         final langLabel = entry['label'] as String;
-        final playUrl = v.streamUrl ?? v.downloadUrl;
+        final playUrl = v.accessMode == 'paid' ? null : (v.streamUrl ?? v.downloadUrl);
         return Container(
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: AppTheme.surfaceElevated,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.white.withOpacity(0.06)),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
+              Expanded(child: Row(
                 children: [
-                  const Icon(Icons.hd_outlined, color: AppTheme.primary, size: 22),
+                  Icon(Icons.hd_outlined, color: Theme.of(context).colorScheme.primary, size: 22),
                   const SizedBox(width: 10),
-                  Column(
+                  Expanded(child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         '${v.qualityDisplay} · $langLabel',
-                        style: const TextStyle(
-                          color: AppTheme.textPrimary,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           fontFamily: AppTheme.fontFamily,
@@ -511,25 +530,27 @@ class _DetailScreenState extends State<DetailScreen> {
                       if (v.sizeLabel.isNotEmpty)
                         Text(
                           'حجم: ${v.sizeLabel}',
-                          style: const TextStyle(
-                            color: AppTheme.textMuted,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             fontSize: 11,
                             fontFamily: AppTheme.fontFamily,
                           ),
                         ),
                     ],
-                  ),
+                  )),
                 ],
-              ),
+              )),
               Row(
                 children: [
+                  if (v.accessMode == 'paid' && v.purchaseUrl != null) IconButton(onPressed: () => _openLink(v.purchaseUrl!), icon: const Icon(Icons.shopping_bag_outlined), tooltip: 'خرید نسخه'),
+                  if (v.accessMode != 'paid' && v.downloadUrl != null) IconButton(onPressed: () => _openLink(v.downloadUrl!), icon: const Icon(Icons.download_outlined), tooltip: 'دانلود'),
                   IconButton(
                     onPressed: playUrl != null && playUrl.isNotEmpty
                         ? () => _playVideo(url: playUrl, title: '${_title.displayName} (${v.qualityDisplay})')
                         : null,
                     icon: Icon(
                       Icons.play_circle_filled_rounded,
-                      color: playUrl != null && playUrl.isNotEmpty ? AppTheme.primary : AppTheme.textMuted,
+                      color: playUrl != null && playUrl.isNotEmpty ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
                       size: 28,
                     ),
                     tooltip: 'پخش',

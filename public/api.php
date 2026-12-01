@@ -51,7 +51,7 @@ try {
     if($route==='logout'&&$method==='POST'){$_SESSION=[];session_regenerate_id(true);reply(['ok'=>true]);}
     if($route==='catalog'&&$method==='GET')reply($catalog->list((string)($_GET['kind']??''),(string)($_GET['q']??''),max(1,min(10000,(int)($_GET['page']??1))),false,$_GET));
     if($route==='facets'&&$method==='GET')reply((new Browse($catalog))->facets());
-    if($route==='home'&&$method==='GET')reply(['latest'=>$catalog->list('', '',1,false,['limit'=>12])['items'],'movies'=>$catalog->list('movie','',1,false,['limit'=>12])['items'],'series'=>$catalog->list('series','',1,false,['limit'=>12])['items'],'dubbed'=>$catalog->list('','',1,false,['language'=>'dubbed','sort'=>'updated','limit'=>12])['items'],'episodes'=>$catalog->list('episode','',1,false,['sort'=>'updated','limit'=>12])['items']]);
+    if($route==='home'&&$method==='GET')reply(array_merge((new Filmcase\HomeLayout($catalog))->feed(),['latest'=>$catalog->list('', '',1,false,['limit'=>12])['items'],'movies'=>$catalog->list('movie','',1,false,['limit'=>12])['items'],'series'=>$catalog->list('series','',1,false,['limit'=>12])['items'],'dubbed'=>$catalog->list('','',1,false,['language'=>'dubbed','sort'=>'updated','limit'=>12])['items'],'episodes'=>$catalog->list('episode','',1,false,['sort'=>'updated','limit'=>12])['items']]));
     if($route==='title'&&$method==='GET')reply($catalog->detail((int)($_GET['id']??0)));
     if($route==='boxoffice'&&$method==='GET')reply($cinemaFeed->boxOffice(!empty($_GET['refresh'])));
     if($route==='calendar'&&$method==='GET')reply($cinemaFeed->calendar(!empty($_GET['refresh'])));
@@ -152,6 +152,7 @@ try {
             $total=(int)$db->run('SELECT COUNT(*) FROM sync_runs'.$where,$params)->fetchColumn();
             reply(['items'=>$db->run('SELECT * FROM sync_runs'.$where.' ORDER BY id DESC LIMIT 20 OFFSET '.(($page-1)*20),$params)->fetchAll(),'total'=>$total,'page'=>$page,'last_page'=>max(1,(int)ceil($total/20))]);
         }
+        if($route==='admin/home-layout'&&$method==='GET')reply((new Filmcase\HomeLayout($catalog))->configuration());
         if($route==='admin/health'&&$method==='GET')reply(Health::inspect($db));
         if($route==='admin/backup'&&$method==='GET'){
             $driver=$db->pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
@@ -233,6 +234,7 @@ try {
                 reply($importer->autoImport($input,$publish));
             case 'admin/resolve-imdb':reply($importer->resolveImdb((string)($body['imdb_id']??'')));
             case 'admin/discover-imdb':reply($importer->discoverImdb((int)($body['id']??0),(int)($body['traffic']??1)));
+            case 'admin/home-layout':reply(['saved'=>true,'layout'=>(new Filmcase\HomeLayout($catalog))->save($body)]);
             case 'admin/settings':
                 foreach(['omdb_key','upera_ref','upera_token']as$key){if(isset($body[$key])&&$body[$key]!==''){$value=trim((string)$body[$key]);if(strlen($value)>2000)throw new InvalidArgumentException('مقدار تنظیمات طولانی است.');$db->set($key,$value);}}
                 if(isset($body['blocked_owners'])){

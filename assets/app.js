@@ -15,7 +15,7 @@ const {
   omdbSections,
 } = await import(`./ui.js${new URL(import.meta.url).search}`);
 const root = document.querySelector("#app");
-const {sheetEditor, seasonManager, parseFilmcaseLink, cinemaHero} = await import(`./studio.js${new URL(import.meta.url).search}`);
+const {sheetEditor, seasonManager, parseFilmcaseLink, cinemaHero, homeLayoutEditor} = await import(`./studio.js${new URL(import.meta.url).search}`);
 const url = (value) => esc(safeUrl(value));
 let session = { csrf: "", admin: false },
   generation = 0,
@@ -46,152 +46,35 @@ function toast(text, error = false) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => (el.hidden = true), 6500);
 }
-let staticDataCache = {};
-async function loadStaticJson(file) {
-  if (staticDataCache[file]) return staticDataCache[file];
-  const basePath = location.pathname.endsWith('/')
-    ? location.pathname
-    : location.pathname.slice(0, location.pathname.lastIndexOf('/') + 1);
-  try {
-    const res = await fetch(`${basePath}data/${file}.json`);
-    if (res.ok) {
-      staticDataCache[file] = await res.json();
-      return staticDataCache[file];
-    }
-  } catch {}
-  try {
-    const res = await fetch(`data/${file}.json`);
-    if (res.ok) {
-      staticDataCache[file] = await res.json();
-      return staticDataCache[file];
-    }
-  } catch {}
-  return null;
-}
-
-async function staticFallback(route, data, params = {}) {
-  if (route === "session") {
-    return { csrf: "gh-pages-preview-token", admin: true };
-  }
-  if (route === "login") {
-    session.admin = true;
-    session.csrf = "gh-pages-preview-token";
-    return { csrf: "gh-pages-preview-token", admin: true };
-  }
-  if (route === "logout") {
-    session.admin = false;
-    return { ok: true };
-  }
-  if (route === "home") {
-    const home = await loadStaticJson("home");
-    if (home) return home;
-  }
-  if (route === "facets") {
-    const facets = await loadStaticJson("facets");
-    if (facets) return facets;
-  }
-  if (route === "boxoffice") {
-    const box = await loadStaticJson("boxoffice");
-    if (box) return box;
-  }
-  if (route === "calendar") {
-    const cal = await loadStaticJson("calendar");
-    if (cal) return cal;
-  }
-  if (route === "news") {
-    const news = await loadStaticJson("news");
-    if (news) return news;
-  }
-  if (route === "catalog" || route === "admin/catalog") {
-    const cat = await loadStaticJson("catalog");
-    if (cat) {
-      if (params.kind) {
-        const filtered = cat.items.filter((x) => x.kind === params.kind);
-        return { items: filtered, total: filtered.length, page: 1, last_page: 1 };
-      }
-      return cat;
-    }
-  }
-  if (route === "title" || route === "admin/title" || route === "admin/preview") {
-    const titles = await loadStaticJson("titles");
-    if (titles && params.id && titles[params.id]) {
-      return titles[params.id];
-    }
-    if (titles) {
-      const firstId = Object.keys(titles)[0];
-      if (firstId) return titles[firstId];
-    }
-  }
-  if (route === "admin/status") {
-    return {
-      titles: 9002,
-      media: 18450,
-      metrics: { published: 9002, draft: 0, incomplete: 0, errors: 0 },
-      runs: [],
-      configured: { omdb: true, upera_ref: true, upera_token: true },
-      blocked_owners: [],
-    };
-  }
-  if (route === "admin/health") {
-    return {
-      ok: true,
-      checks: [
-        { key: "database", label: "پایگاه داده فیلم کیس", ok: true, help: "اتصال پایگاه داده فعال است." },
-        { key: "storage", label: "فضای ذخیره‌سازی", ok: true, help: "دسترسی مجاز است." }
-      ],
-      services: [],
-      checked_at: new Date().toISOString()
-    };
-  }
-  if (route === "admin/logs") {
-    return { items: [], total: 0, page: 1, last_page: 1 };
-  }
-  if (route === "comments") {
-    return { comments: [] };
-  }
-  if (route.startsWith("admin/")) {
-    return { ok: true, id: params.id || 1, saved: true, updated: 1 };
-  }
-  return undefined;
-}
-
+// Production state comes exclusively from the central API. Never synthesize
+// sessions, save acknowledgements, metrics or a replacement title on failure.
 async function api(route, data, params = {}) {
   const isFormData = typeof FormData !== "undefined" && data instanceof FormData;
   const headers = isFormData
     ? { "X-CSRF-Token": session.csrf }
-    : data
-      ? { "Content-Type": "application/json", "X-CSRF-Token": session.csrf }
-      : {};
-  let out;
-  let r;
+    : data ? { "Content-Type": "application/json", "X-CSRF-Token": session.csrf } : {};
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
   try {
-    r = await fetch(
-      `api.php?${new URLSearchParams({ route, ...params })}`,
-      {
-        credentials: "same-origin",
-        headers,
-        method: data ? "POST" : "GET",
-        body: isFormData ? data : data ? JSON.stringify(data) : undefined,
-      },
-    );
-    if (r && r.ok) {
-      out = await r.json();
-      return out;
+    const response = await fetch(`api.php?${new URLSearchParams({ route, ...params })}`, {
+      credentials: "same-origin", headers, method: data ? "POST" : "GET",
+      body: isFormData ? data : data ? JSON.stringify(data) : undefined,
+      signal: controller.signal,
+    });
+    let payload;
+    try { payload = await response.json(); }
+    catch { throw Error("پاسخ سرور معتبر نیست؛ اتصال API را بررسی کنید."); }
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      throw Error("ساختار پاسخ API معتبر نیست.");
     }
-  } catch {}
-
-  const fallback = await staticFallback(route, data, params);
-  if (fallback !== undefined) return fallback;
-
-  if (r && !r.ok) {
-    try {
-      const errJson = await r.json();
-      throw Error(errJson.error || "دریافت اطلاعات ناموفق بود.");
-    } catch (e) {
-      if (e.message !== "دریافت اطلاعات ناموفق بود.") throw e;
+    if (!response.ok || payload.error) {
+      throw Error(typeof payload.error === "string" ? payload.error : "دریافت اطلاعات ناموفق بود.");
     }
-  }
-  throw Error("پاسخ سرور معتبر نیست؛ تنظیمات PHP و دیتابیس را بررسی کنید.");
+    return payload;
+  } catch (error) {
+    if (error.name === "AbortError") throw Error("زمان اتصال به سرور تمام شد؛ دوباره تلاش کنید.");
+    throw error;
+  } finally { clearTimeout(timeout); }
 }
 function routeInfo() {
   let raw = location.hash.slice(1);
@@ -278,10 +161,9 @@ async function home(gen) {
   const prefs=read("filmcase-preferences",{}).home||{};
   const favorites=await Promise.all(read("filmcase-saved",[]).filter(Number.isInteger).slice(-20).reverse().map(id=>api("title",null,{id}).catch(()=>null)));
   if(gen!==generation)return;
-  const defaultFaGenres = ["اکشن","درام","کمدی","جنایی","هیجان انگیز","علمی و تخیلی","انیمیشن","ترسناک","عاشقانه","ماجراجویی","فانتزی","مستند"];
   const rawGenres = (f.genre||[]);
   const faGenres = rawGenres.filter(g => /[\u0600-\u06FF]/.test(g));
-  const genres = (faGenres.length ? faGenres : (rawGenres.length ? rawGenres : defaultFaGenres)).slice(0, 14);
+  const genres = (faGenres.length ? faGenres : rawGenres).slice(0, 14);
   const genreAliases = {
     "اکشن": ["اکشن", "action"],
     "درام": ["درام", "drama"],
@@ -305,7 +187,8 @@ async function home(gen) {
     });
     return { genre, items };
   }).filter(row => row.items.length >= 1);
-  root.innerHTML=(d.latest.length?hero(d.latest[0]):empty("هنوز اثری اضافه نشده","فیلم‌ها و سریال‌ها پس از انتشار در اینجا نمایش داده می‌شوند."))+
+  const featured=Array.isArray(d.slides)?d.slides.map(slide=>({...slide.item,backdrop:(matchMedia('(min-width: 900px)').matches?slide.image_web:slide.image_mobile)||slide.item.backdrop})):d.latest.slice(0,5);
+  root.innerHTML=(featured.length?hero(featured[0]):d.latest.length?'':empty("هنوز اثری اضافه نشده","فیلم‌ها و سریال‌ها پس از انتشار در اینجا نمایش داده می‌شوند."))+
     (genres.length?'<nav class="genre-shortcuts" aria-label="ژانرها">'+genres.map(g=>'<a href="#movies?genre='+encodeURIComponent(g)+'">'+esc(g)+'</a>').join("")+'</nav>':'')+
     `<nav class="cinema-hub-nav" aria-label="بخش‌های سینمایی">
       <a href="#boxoffice">${icon("chart")}<strong>باکس آفیس جهانی</strong><small>جدول پرفروش‌ترین‌های هفته گیشه</small></a>
@@ -315,11 +198,11 @@ async function home(gen) {
     </nav>`+
     (prefs.continueWatching!==false?section("ادامه تماشا",resumed,"#library?tab=continue","resume-shelf"):"")+
     (prefs.myList!==false?section("لیست من",favorites.filter(Boolean),"#library"):"")+
+    (Array.isArray(d.sections)?d.sections.filter(row=>prefs[row.id]!==false).map(row=>section(row.title,row.items,row.curated?'':'#search?'+new URLSearchParams(row.filters||{}))).join(''):
     (prefs.movies!==false?section("تازه‌ترین فیلم‌ها",d.movies,"#movies"):"")+
     (prefs.series!==false?section("سریال‌های جدید",d.series,"#series"):"")+
     (prefs.topRated!==false&&top.items.length>=4?section("برترین‌ها از نظر IMDb",top.items,"#search?sort=rating"):"")+
-    (prefs.genres!==false?genreRails.map(row=>section(row.genre,row.items,"#movies?genre="+encodeURIComponent(row.genre))).join(""):"");
-  const featured=d.latest.slice(0,5);
+    (prefs.genres!==false?genreRails.map(row=>section(row.genre,row.items,"#movies?genre="+encodeURIComponent(row.genre))).join(""):""));
   if(featured.length>1){
     const stage=root.querySelector(".hero"), slider=document.createElement("div");
     slider.className="feature-slider";stage.replaceWith(slider);
@@ -2109,6 +1992,13 @@ async function settings(gen) {
       .map((x) => x.trim())
       .filter(Boolean),
   }));
+  const homeHost=document.createElement('section');homeHost.className='panel';root.append(homeHost);
+  try {
+    const [layout, homeFacets]=await Promise.all([api('admin/home-layout'),api('facets')]);
+    if(gen!==generation)return;
+    homeLayoutEditor(homeHost,layout,body=>api('admin/home-layout',body),esc,homeFacets);
+  } catch(error) {homeHost.textContent='دریافت چیدمان خانه ناموفق بود: '+error.message;}
+
 }
 async function syncPage(gen) {
   root.innerHTML =

@@ -1,5 +1,5 @@
 name: filmcase_app
-description: "اپلیکیشن اندروید فیلم کیس - تجربه تماشای آنلاین فیلم و سریال با طراحی مینیمال فیلیمو"
+description: "اپلیکیشن اندروید فیلم کیس - تجربه تماشای آنلاین فیلم و سریال با هویت مستقل Filmcase"
 publish_to: "none"
 version: 1.0.0+1
 
@@ -26,7 +26,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/
-    - assets/data/
 
   fonts:
     - family: IRANSans

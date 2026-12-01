@@ -6,6 +6,7 @@ import 'badge_pill.dart';
 
 class HeroCarousel extends StatefulWidget {
   final List<TitleItem> items;
+  final List<String?> backgrounds;
   final Function(TitleItem) onWatchTap;
   final Function(TitleItem) onDetailTap;
   final Function(TitleItem) onBookmarkTap;
@@ -13,6 +14,7 @@ class HeroCarousel extends StatefulWidget {
   const HeroCarousel({
     super.key,
     required this.items,
+    this.backgrounds = const [],
     required this.onWatchTap,
     required this.onDetailTap,
     required this.onBookmarkTap,
@@ -36,7 +38,8 @@ class _HeroCarouselState extends State<HeroCarousel> {
   Widget build(BuildContext context) {
     if (widget.items.isEmpty) return const SizedBox.shrink();
 
-    final height = MediaQuery.of(context).size.width * 1.15; // Tall Filimo hero ratio
+    final width = MediaQuery.sizeOf(context).width;
+    final height = width >= 900 ? width * 0.40 : width * 1.15;
 
     return SizedBox(
       height: height.clamp(340.0, 480.0),
@@ -48,7 +51,7 @@ class _HeroCarouselState extends State<HeroCarousel> {
             onPageChanged: (idx) => setState(() => _currentPage = idx),
             itemBuilder: (context, index) {
               final item = widget.items[index];
-              return _buildHeroSlide(item);
+              return _buildHeroSlide(item, index);
             },
           ),
 
@@ -67,7 +70,7 @@ class _HeroCarouselState extends State<HeroCarousel> {
                   margin: const EdgeInsets.symmetric(horizontal: 3),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(10),
-                    color: _currentPage == index ? AppTheme.primary : Colors.white.withOpacity(0.3),
+                    color: _currentPage == index ? AppTheme.primary : Colors.white.withValues(alpha: 0.3),
                   ),
                 ),
               ),
@@ -78,16 +81,17 @@ class _HeroCarouselState extends State<HeroCarousel> {
     );
   }
 
-  Widget _buildHeroSlide(TitleItem item) {
-    return GestureDetector(
+  Widget _buildHeroSlide(TitleItem item, int index) {
+    final image = index < widget.backgrounds.length ? widget.backgrounds[index] ?? item.backdrop ?? item.poster : item.backdrop ?? item.poster;
+    return InkWell(
       onTap: () => widget.onDetailTap(item),
       child: Stack(
         fit: StackFit.expand,
         children: [
           // Background Image
-          if (item.backdrop != null || item.poster != null)
+          if (image != null)
             Image.network(
-              item.backdrop ?? item.poster!,
+              image,
               fit: BoxFit.cover,
               errorBuilder: (_, __, ___) => Container(color: AppTheme.surface),
             ),
@@ -99,9 +103,9 @@ class _HeroCarouselState extends State<HeroCarousel> {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  Colors.black.withOpacity(0.4),
+                  Colors.black.withValues(alpha: 0.4),
                   Colors.transparent,
-                  AppTheme.background.withOpacity(0.8),
+                  AppTheme.background.withValues(alpha: 0.8),
                   AppTheme.background,
                 ],
                 stops: const [0.0, 0.25, 0.75, 1.0],
@@ -198,7 +202,7 @@ class _HeroCarouselState extends State<HeroCarousel> {
                     ElevatedButton.icon(
                       onPressed: () => widget.onBookmarkTap(item),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.white.withOpacity(0.12),
+                        backgroundColor: Colors.white.withValues(alpha: 0.12),
                         foregroundColor: AppTheme.textPrimary,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
