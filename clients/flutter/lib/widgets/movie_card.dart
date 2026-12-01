@@ -18,10 +18,12 @@ class MovieCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final height = width * 1.5; // 2:3 ratio
+    return LayoutBuilder(builder: (context, constraints) {
+    final effectiveWidth = width.isFinite ? width : constraints.maxWidth;
+    final height = (effectiveWidth * 1.5).clamp(0.0, constraints.hasBoundedHeight ? (constraints.maxHeight - 48).clamp(0.0, double.infinity) : double.infinity).toDouble(); // 2:3 ratio
 
     return SizedBox(
-      width: width,
+      width: effectiveWidth,
       child: GestureDetector(
         onTap: onTap,
         child: Column(
@@ -30,7 +32,7 @@ class MovieCard extends StatelessWidget {
             // Poster Box
             Container(
               height: height,
-              width: width,
+              width: effectiveWidth,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
                 color: AppTheme.surfaceElevated,
@@ -163,6 +165,7 @@ class MovieCard extends StatelessWidget {
         ),
       ),
     );
+    });
   }
 
   Widget _buildFallbackPoster() {
