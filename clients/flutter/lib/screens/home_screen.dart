@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import '../models/title_item.dart';
 import '../services/api_service.dart';
+import '../services/favorites_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/custom_app_bar.dart';
 import '../widgets/hero_carousel.dart';
 import '../widgets/movie_card.dart';
-import '../widgets/continue_watching_card.dart';
-import '../widgets/top10_card.dart';
 import '../widgets/section_header.dart';
 import 'detail_screen.dart';
 import 'player_screen.dart';
@@ -23,6 +22,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final ApiService _apiService = ApiService();
   bool _isLoading = true;
+  bool _failed = false;
   Map<String, List<TitleItem>> _feed = {};
   String _selectedCategory = 'همه';
 
@@ -43,10 +43,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _loadHomeData() async {
     setState(() => _isLoading = true);
-    final data = await _apiService.getHomeFeed();
+    Map<String, List<TitleItem>> data;
+    try { data = await _apiService.getHomeFeed(); } catch (_) {
+      if (mounted) setState(() { _failed = true; _isLoading = false; });
+      return;
+    }
     if (mounted) {
       setState(() {
         _feed = data;
+        _failed = false;
         _isLoading = false;
       });
     }
@@ -88,7 +93,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ? const Center(
               child: CircularProgressIndicator(color: AppTheme.primary),
             )
-          : RefreshIndicator(
+          : _failed ? Center(child: TextButton.icon(onPressed: _loadHomeData, icon: const Icon(Icons.refresh), label: const Text('خطا در اتصال؛ تلاش دوباره'))) : RefreshIndicator(
               color: AppTheme.primary,
               backgroundColor: AppTheme.surfaceElevated,
               onRefresh: _loadHomeData,
@@ -102,11 +107,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       items: _feed['latest'] ?? [],
                       onDetailTap: _navigateToDetail,
                       onWatchTap: _navigateToPlayer,
-                      onBookmarkTap: (item) {
+                      onBookmarkTap: (item) async {
+                        final saved = await FavoritesService.toggleBookmark(item.id);
+                        if (!mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              '«${item.displayName}» به لیست من اضافه شد.',
+                              saved ? 'به لیست من اضافه شد.' : 'از لیست من حذف شد.',
                               style: const TextStyle(fontFamily: AppTheme.fontFamily),
                             ),
                             backgroundColor: AppTheme.surfaceElevated,
@@ -119,51 +126,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     // Quick Category Chips
                     _buildCategoryChips(),
 
-                    // Continue Watching Rail
-                    if ((_feed['latest'] ?? []).isNotEmpty) ...[
-                      const SectionHeader(
-                        title: 'ادامه تماشا',
-                        subtitle: 'تماشای دوباره',
-                      ),
-                      _buildHorizontalRail(
-                        height: 190,
-                        itemCount: (_feed['latest']!.length).clamp(0, 4),
-                        itemBuilder: (context, index) {
-                          final item = _feed['latest']![index];
-                          return ContinueWatchingCard(
-                            item: item,
-                            onTap: () => _navigateToPlayer(item),
-                          );
-                        },
-                      ),
-                    ],
-
-                    // Top 10 Today Rail (Filimo Identifier)
-                    if ((_feed['movies'] ?? []).isNotEmpty) ...[
-                      const SectionHeader(
-                        title: '۱۰ اثر برتر امروز',
-                        subtitle: 'پرطرفدارترین‌ها',
-                      ),
-                      _buildHorizontalRail(
-                        height: 250,
-                        itemCount: (_feed['movies']!.length).clamp(0, 10),
-                        itemBuilder: (context, index) {
-                          final item = _feed['movies']![index];
-                          return Top10Card(
-                            item: item,
-                            rank: index + 1,
-                            onTap: () => _navigateToDetail(item),
-                          );
-                        },
-                      ),
-                    ],
-
                     // Latest Movies Rail
                     if ((_feed['movies'] ?? []).isNotEmpty) ...[
                       SectionHeader(
                         title: 'تازه‌ترین فیلم‌ها',
                         subtitle: 'سینمای روز',
-                        onMoreTap: () {},
+                        onMoreTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen())),
                       ),
                       _buildHorizontalRail(
                         height: 245,
@@ -183,7 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       SectionHeader(
                         title: 'سریال‌های پرطرفدار',
                         subtitle: 'قسمت‌های جدید',
-                        onMoreTap: () {},
+                        onMoreTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen())),
                       ),
                       _buildHorizontalRail(
                         height: 245,
@@ -203,7 +171,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       SectionHeader(
                         title: 'دوبله اختصاصی فارسی',
                         subtitle: 'با صدای گویندگان برتر',
-                        onMoreTap: () {},
+                        onMoreTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen())),
                       ),
                       _buildHorizontalRail(
                         height: 245,
@@ -239,7 +207,10 @@ class _HomeScreenState extends State<HomeScreen> {
           final cat = _categories[index];
           final isSelected = cat == _selectedCategory;
           return GestureDetector(
-            onTap: () => setState(() => _selectedCategory = cat),
+            onTap: () {
+              setState(() => _selectedCategory = cat);
+              if (cat != 'همه') Navigator.of(context).push(MaterialPageRoute(builder: (_) => SearchScreen(initialKind: cat == 'فیلم‌ها' ? 'movie' : cat == 'سریال‌ها' ? 'series' : '', initialLanguage: cat == 'دوبله فارسی' ? 'dubbed' : '', initialGenre: cat == 'انیمیشن' ? 'Animation' : '', initialCountry: cat == 'کره‌ای' ? 'Korea' : '')));
+            },
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
