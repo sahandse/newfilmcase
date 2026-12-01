@@ -47,7 +47,7 @@ class ApiService {
     String? endpoint,
     this.timeout = const Duration(seconds: 12),
     this.cacheTtl = const Duration(minutes: 5),
-    this.maxRetries = 2,
+    this.maxRetries = 0,
   })  : _client = client ?? http.Client(),
         _base = Uri.parse(endpoint ?? baseUrl) {
     if (!_base.hasAuthority || _base.userInfo.isNotEmpty ||
