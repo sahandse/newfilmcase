@@ -61,7 +61,7 @@ class BadgePill extends StatelessWidget {
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(100),
-        border: Border.all(color: textColor.withOpacity(0.2), width: 0.5),
+        border: Border.all(color: textColor.withValues(alpha: 0.2), width: 0.5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

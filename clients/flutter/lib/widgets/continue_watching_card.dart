@@ -37,7 +37,7 @@ class ContinueWatchingCard extends StatelessWidget {
                 color: AppTheme.surfaceElevated,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.3),
+                    color: Colors.black.withValues(alpha: 0.3),
                     blurRadius: 6,
                     offset: const Offset(0, 3),
                   ),
@@ -57,7 +57,7 @@ class ContinueWatchingCard extends StatelessWidget {
 
                     // Dark overlay
                     Container(
-                      color: Colors.black.withOpacity(0.35),
+                      color: Colors.black.withValues(alpha: 0.35),
                     ),
 
                     // Center Play Button
@@ -65,7 +65,7 @@ class ContinueWatchingCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: AppTheme.primary.withOpacity(0.9),
+                          color: AppTheme.primary.withValues(alpha: 0.9),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(Icons.play_arrow_rounded, color: Colors.black, size: 26),
@@ -79,7 +79,7 @@ class ContinueWatchingCard extends StatelessWidget {
                       right: 0,
                       child: Container(
                         height: 3.5,
-                        color: Colors.white.withOpacity(0.2),
+                        color: Colors.white.withValues(alpha: 0.2),
                         alignment: Alignment.centerRight,
                         child: FractionallySizedBox(
                           widthFactor: progress.clamp(0.05, 1.0),

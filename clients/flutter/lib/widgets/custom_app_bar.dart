@@ -19,7 +19,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: AppTheme.background.withOpacity(0.85),
+        color: AppTheme.background.withValues(alpha: 0.85),
       ),
       child: SafeArea(
         child: Row(
@@ -88,7 +88,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                     padding: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppTheme.primary.withOpacity(0.5), width: 1.5),
+                      border: Border.all(color: AppTheme.primary.withValues(alpha: 0.5), width: 1.5),
                     ),
                     child: const Icon(Icons.person_rounded, color: AppTheme.textPrimary, size: 18),
                   ),

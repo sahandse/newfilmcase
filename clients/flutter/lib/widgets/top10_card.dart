@@ -43,7 +43,7 @@ class Top10Card extends StatelessWidget {
                   foreground: Paint()
                     ..style = PaintingStyle.stroke
                     ..strokeWidth = 2.5
-                    ..color = AppTheme.primary.withOpacity(0.5),
+                    ..color = AppTheme.primary.withValues(alpha: 0.5),
                 ),
               ),
             ),
@@ -63,7 +63,7 @@ class Top10Card extends StatelessWidget {
                       color: AppTheme.surfaceElevated,
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.4),
+                          color: Colors.black.withValues(alpha: 0.4),
                           blurRadius: 8,
                           offset: const Offset(0, 4),
                         ),
@@ -88,7 +88,7 @@ class Top10Card extends StatelessWidget {
                                 end: Alignment.bottomCenter,
                                 colors: [
                                   Colors.transparent,
-                                  Colors.black.withOpacity(0.8),
+                                  Colors.black.withValues(alpha: 0.8),
                                 ],
                                 stops: const [0.5, 1.0],
                               ),

@@ -20,7 +20,7 @@ class ProfileScreen extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppTheme.surfaceElevated,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Colors.white.withOpacity(0.06)),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
             ),
             child: Row(
               children: [
@@ -28,7 +28,7 @@ class ProfileScreen extends StatelessWidget {
                   width: 54,
                   height: 54,
                   decoration: BoxDecoration(
-                    color: AppTheme.primary.withOpacity(0.2),
+                    color: AppTheme.primary.withValues(alpha: 0.2),
                     shape: BoxShape.circle,
                     border: Border.all(color: AppTheme.primary, width: 2),
                   ),
@@ -52,7 +52,7 @@ class ProfileScreen extends StatelessWidget {
                       ),
                       SizedBox(height: 4),
                       Text(
-                        'اشتراک ویژه طلایی تا پایان سال',
+                        'استفاده مهمان • رایگان و خرید تک‌فیلم',
                         style: TextStyle(
                           color: AppTheme.primary,
                           fontSize: 12,
@@ -107,7 +107,7 @@ class ProfileScreen extends StatelessWidget {
           _buildSettingTile(
             icon: Icons.info_outline_rounded,
             title: 'درباره فیلم‌کیس',
-            subtitle: 'نسخه ۱.۰.۰ (طراحی فلاتر سبک فیلیمو)',
+            subtitle: 'Filmcase • نسخه ۱.۰.۰',
             onTap: () {},
           ),
           _buildSettingTile(

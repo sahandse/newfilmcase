@@ -81,7 +81,7 @@ class _LibraryScreenState extends State<LibraryScreen> with SingleTickerProvider
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.bookmark_outline_rounded, size: 54, color: AppTheme.textMuted.withOpacity(0.4)),
+                          Icon(Icons.bookmark_outline_rounded, size: 54, color: AppTheme.textMuted.withValues(alpha: 0.4)),
                           const SizedBox(height: 12),
                           const Text(
                             'هنوز اثری را به لیست خود اضافه نکرده‌اید.',

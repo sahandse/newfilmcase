@@ -40,6 +40,12 @@ class _HomeScreenState extends State<HomeScreen> {
     _loadHomeData();
   }
 
+  @override
+  void dispose() {
+    _apiService.close();
+    super.dispose();
+  }
+
   Future<void> _loadHomeData() async {
     setState(() => _isLoading = true);
     Map<String, List<TitleItem>> data;
@@ -144,7 +150,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       SectionHeader(
                         title: 'تازه‌ترین سریال‌ها',
                         subtitle: 'تازه‌های آرشیو',
-                        onMoreTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen(initialKind: 'movie'))),
+                        onMoreTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen(initialKind: 'series'))),
                       ),
                       _buildHorizontalRail(
                         height: 245,
@@ -211,7 +217,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 color: isSelected ? AppTheme.primary : AppTheme.surfaceElevated,
                 borderRadius: BorderRadius.circular(100),
                 border: Border.all(
-                  color: isSelected ? AppTheme.primary : Colors.white.withOpacity(0.08),
+                  color: isSelected ? AppTheme.primary : Colors.white.withValues(alpha: 0.08),
                   width: 0.8,
                 ),
               ),

@@ -73,7 +73,7 @@ class _SearchScreenState extends State<SearchScreen> {
               decoration: BoxDecoration(
                 color: AppTheme.surfaceElevated,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white.withOpacity(0.08)),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
               ),
               child: TextField(
                 controller: _searchController,
@@ -135,7 +135,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.search_off_rounded, size: 54, color: AppTheme.textMuted.withOpacity(0.4)),
+                            Icon(Icons.search_off_rounded, size: 54, color: AppTheme.textMuted.withValues(alpha: 0.4)),
                             const SizedBox(height: 12),
                             const Text(
                               'نتیجه‌ای یافت نشد.',

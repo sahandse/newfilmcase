@@ -1,0 +1,41 @@
+# Filmcase delivery contract
+
+Source: shared conversation https://chatgpt.com/share/6b0e4d40-ff0c-83eb-8375-a0d0e0a8ced8 (read on 2026-12-01), plus the current Work request.
+Branch: `android-live-sync`. Final merge and public release require Sahand's approval.
+
+## Non-negotiable behavior
+
+- Filmcase has its own identity, separate from Highfilm and Filimo.
+- Central PHP/API/database is authoritative across admin, web, Android and Android TV. Preserve cPanel support and existing changes.
+- Keep free playback and purchase-per-title. Never expose a paid stream/download without server authorization.
+- No fabricated catalog, rankings, news, dates, entitlement claims or nonfunctional controls.
+- Report each stage start and finish. A commit, green web job or passing static analysis does not prove a feature works on Android.
+
+## Acceptance checklist
+
+| Stage | Required checks | Current evidence/status |
+| --- | --- | --- |
+| 1. Bugs and Actions | PHP, MySQL, DOM, Flutter contracts, APK and AAB build; do not auto-publish | bfa054b: PHP catalog 76 checks, series spreadsheet, OMDb, sync 19 checks, HTTP/session, installer, cinema feeds 10 checks, JS and DOM passed locally. Flutter contracts passed. New Actions run must be checked to completion. Local MySQL service not available. |
+| 2. UI | Independent visual identity; cinematic home; responsive phone/tablet/wide views; readable RTL/Vazirmatn; loading/error/empty states; all menu actions real | In progress. Responsive shell test covers 360/800/1280/1920 widths. This does not constitute a complete screen-by-screen visual or TV review. |
+| 3. Explore | Persian/English/people search; genre, country, language, year, IMDb score, access and sorting; history, suggestions, pagination, missing-title request and voice search | Pending. Reels only for actual trailers: vertical swipe, stop on exit, metadata, detail, bookmark and sharing. No invented trailer URLs. |
+| 4. Details | All OMDb fields; people profiles with sourced images; related titles; ratings, moderated comments, broken-link reports, share; free/paid versions | Existing partial implementation; end-to-end audit pending. Series also needs season/episode quality, watched markers, resume, next episode, series status, next release date, follow and new-episode notifications. |
+| 5. Player | Quality/audio/subtitle selection; subtitle size/colors/background; saved progress; gestures; screen lock; PiP; Chromecast; credits skipping with real timestamps; next episode; compatible adaptive sources; network retry | Pending. Unsupported source tracks must not be invented. Device-level checks required. |
+| 6. Downloads | Copy actual selected download URL; explicit ADM and Tondro (`ir.tondro.app`) integration; quality/language/file size; paid authorization | Pending native implementation and real receiver-app tests. Prior roadmap also includes internal queue, progress, pause/resume, concurrency, storage and offline playback of permitted files. |
+| 7. User data | Library tabs: bookmarks/history/downloads/followed series; history deletion; actual web/mobile sync; guest and real accounts; profile/device management; settings, cache, low-data, notifications, light/dark, parental controls, update check, support/legal | Pending. Current profile still has incomplete controls. Removing the fabricated subscription claim alone does not complete this stage. |
+| 8. Cinema | Central news, box office, release calendar, latest titles/episodes, coming soon, trailers, release reminders and archive changes | Removed fabricated hardcoded news in stage 1; upstream parsing tests now deterministic. App screens and actual provider availability still need completion. |
+| 9. Discovery | Archive-backed movie assistant by genre/runtime/preferences; curated director/franchise/award/admin collections; actual watched count/hours/genre/monthly statistics | Pending. Personal recommendations, weekly popularity and top ten must use actual data. |
+| 10. Central control | Admin-controlled slider/banner/category/home rail order/title/count/visibility; menu switches; purchasing; OMDb/Upera; comments/requests/reports; notifications; viewing/download metrics; app version/min-version/maintenance | Pending. Verify edits/publication/removal across web, Android and TV using the same API. |
+| 11. Android TV | Dedicated landscape surface and side menu; visible focus; D-pad/back/media keys; voice; QR sign-in; mobile sync; FHD/4K; next episode | Pending. A wide navigation rail is not a verified Android TV implementation. |
+| 12. Delivery | Actual player/media/receiver/remote/device tests; performance/memory/size; APK/AAB candidate builds and signing verification; final approval before merge/release | Pending. Generated Android scaffold currently uses the Flutter template signing behavior; do not label it store-ready. |
+
+## Live integration blocker
+
+On 2026-12-01, a GET to the current default `https://filmcase.ir/api.php?route=session` returned HTTP 200 with `text/html` and a page titled `Rezvanazar`, rather than the Filmcase JSON API.
+
+The correct deployed Filmcase API URL (or deployment of this repository's PHP backend on the intended cPanel host) is required for live integration acceptance. Isolated tests do not establish that the production endpoint is correct. OMDb/Upera credentials must stay on the server.
+
+## Verification boundaries
+
+- Test fixture titles and RSS responses are isolated contract test data; never ship them in the production catalog.
+- ADM/Tondro dispatch must be checked against each receiver's actual Android manifest and tested on a device/emulator with that app installed. No claim has been made that these tests passed.
+- Do not silently drop requirements when the next stage begins. Keep pending items visible here.

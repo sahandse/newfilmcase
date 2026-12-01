@@ -112,7 +112,7 @@ class _SeasonSelectorWidgetState extends State<SeasonSelectorWidget> {
                             color: isSelected ? AppTheme.primary : AppTheme.surfaceElevated,
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: isSelected ? AppTheme.primary : Colors.white.withOpacity(0.08),
+                              color: isSelected ? AppTheme.primary : Colors.white.withValues(alpha: 0.08),
                             ),
                           ),
                           child: Text(

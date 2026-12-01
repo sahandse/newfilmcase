@@ -16,3 +16,6 @@ __pycache__/
 
 node_modules/
 
+
+/clients/flutter/.flutter-plugins
+/clients/flutter/.flutter-plugins-dependencies

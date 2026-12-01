@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
 class AppTheme {
-  // Filimo Minimal Dark Palette
+  // Filmcase: ink, silver and cinema rose.
   static const Color background = Color(0xFF090A0C);
   static const Color surface = Color(0xFF141518);
   static const Color surfaceElevated = Color(0xFF202226);
-  static const Color primary = Color(0xFFFFA41B); // Filimo signature warm amber
-  static const Color primaryDark = Color(0xFFFF8500);
-  static const Color accent = Color(0xFFFF6A00);
+  static const Color primary = Color(0xFFEB8591); // Filmcase accent
+  static const Color primaryDark = Color(0xFFBD5064);
+  static const Color accent = Color(0xFFBAAACB);
 
   static const Color textPrimary = Color(0xFFFFFFFF);
   static const Color textSecondary = Color(0xFF9CA3AF);
