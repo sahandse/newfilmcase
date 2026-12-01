@@ -50,12 +50,12 @@ jobs:
       - name: Build Android Release APK
         run: |
           cd clients/flutter
-          flutter build apk --release --dart-define=FILMCASE_API_URL="${{ vars.FILMCASE_API_URL || 'https://filmcase.ir/api.php' }}"
+          flutter build apk --release --dart-define=FILMCASE_API_URL="${{ vars.FILMCASE_API_URL || 'https://new.filmcase.ir/api.php' }}"
 
       - name: Build Android App Bundle
         run: |
           cd clients/flutter
-          flutter build appbundle --release --dart-define=FILMCASE_API_URL="${{ vars.FILMCASE_API_URL || 'https://filmcase.ir/api.php' }}"
+          flutter build appbundle --release --dart-define=FILMCASE_API_URL="${{ vars.FILMCASE_API_URL || 'https://new.filmcase.ir/api.php' }}"
 
       - name: Copy & Rename APK
         run: |
