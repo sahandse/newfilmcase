@@ -37,6 +37,7 @@ jobs:
           cd clients/flutter
           flutter create . --platforms=android --org com.filmcase --project-name filmcase_app
           python3 -c "from pathlib import Path; p=Path('android/app/src/main/AndroidManifest.xml'); s=p.read_text(); p.write_text(s.replace('<application', '<uses-permission android:name=\"android.permission.INTERNET\" />\\n    <application', 1))"
+          if [ -f test/widget_test.dart ] && grep -q 'MyApp()' test/widget_test.dart; then rm test/widget_test.dart; fi
           flutter pub get
 
       - name: Analyze Flutter
