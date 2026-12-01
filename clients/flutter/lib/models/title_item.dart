@@ -3,6 +3,8 @@ import 'media_source.dart';
 
 class TitleItem {
   final int id;
+  final Map<String, dynamic> omdb;
+  final String? rated;
   final String kind; // 'movie' or 'series'
   final String title;
   final String titleFa;
@@ -22,6 +24,8 @@ class TitleItem {
 
   TitleItem({
     required this.id,
+    this.omdb = const {},
+    this.rated,
     required this.kind,
     required this.title,
     required this.titleFa,
@@ -73,6 +77,8 @@ class TitleItem {
     }
 
     return TitleItem(
+      omdb: json['omdb'] is Map<String, dynamic> ? json['omdb'] : const {},
+      rated: json['rated']?.toString(),
       id: json['id'] is int ? json['id'] : int.tryParse(json['id'].toString()) ?? 0,
       kind: json['kind']?.toString() ?? 'movie',
       title: json['title']?.toString() ?? '',
@@ -87,7 +93,7 @@ class TitleItem {
       runtime: json['runtime']?.toString(),
       hasDubbed: availability['dubbed'] == true,
       hasSubtitled: availability['subtitled'] == true,
-      isFree: availability['free'] != false,
+      isFree: availability['free'] == true,
       episodes: epList,
       groups: groupsMap,
     );
