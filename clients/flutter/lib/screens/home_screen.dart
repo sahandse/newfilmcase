@@ -8,7 +8,6 @@ import '../widgets/hero_carousel.dart';
 import '../widgets/movie_card.dart';
 import '../widgets/section_header.dart';
 import 'detail_screen.dart';
-import 'player_screen.dart';
 import 'search_screen.dart';
 import 'profile_screen.dart';
 
@@ -65,13 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _navigateToPlayer(TitleItem item) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => PlayerScreen(item: item),
-      ),
-    );
-  }
+  void _navigateToPlayer(TitleItem item) => _navigateToDetail(item);
 
   @override
   Widget build(BuildContext context) {
@@ -131,7 +124,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       SectionHeader(
                         title: 'تازه‌ترین فیلم‌ها',
                         subtitle: 'سینمای روز',
-                        onMoreTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen())),
+                        onMoreTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen(initialKind: 'movie'))),
                       ),
                       _buildHorizontalRail(
                         height: 245,
@@ -149,9 +142,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     // Popular Series Rail
                     if ((_feed['series'] ?? []).isNotEmpty) ...[
                       SectionHeader(
-                        title: 'سریال‌های پرطرفدار',
-                        subtitle: 'قسمت‌های جدید',
-                        onMoreTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen())),
+                        title: 'تازه‌ترین سریال‌ها',
+                        subtitle: 'تازه‌های آرشیو',
+                        onMoreTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen(initialKind: 'movie'))),
                       ),
                       _buildHorizontalRail(
                         height: 245,
@@ -169,9 +162,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     // Exclusive Persian Dubbed Rail
                     if ((_feed['dubbed'] ?? []).isNotEmpty) ...[
                       SectionHeader(
-                        title: 'دوبله اختصاصی فارسی',
-                        subtitle: 'با صدای گویندگان برتر',
-                        onMoreTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen())),
+                        title: 'دوبله فارسی',
+                        subtitle: 'نسخه‌های دوبله‌شده',
+                        onMoreTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SearchScreen(initialLanguage: 'dubbed'))),
                       ),
                       _buildHorizontalRail(
                         height: 245,
