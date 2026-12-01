@@ -46,11 +46,13 @@ class _LibraryScreenState extends State<LibraryScreen> with SingleTickerProvider
         loaded.addAll(titles.whereType<TitleItem>());
         if (!mounted) return;
       }
-      if (mounted) setState(() {
+      if (mounted) {
+        setState(() {
         _bookmarkedTitles = loaded;
         _isLoading = false;
         _failed = false;
-      });
+        });
+      }
     } catch (_) {
       if (mounted) setState(() { _failed = true; _isLoading = false; });
     }
