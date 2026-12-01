@@ -1,5 +1,5 @@
-/* Filmcase PWA Service Worker - Vispar-adapted caching */
-const CACHE_NAME = 'filmcase-v3';
+/* Filmcase static assets; catalog and account state always come from the API. */
+const CACHE_NAME = 'filmcase-v4';
 const STATIC_ASSETS = [
   './',
   'manifest.webmanifest',
@@ -28,7 +28,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys.filter((key) => key.startsWith('filmcase-') && key !== CACHE_NAME).map((key) => caches.delete(key))
       );
     }).then(() => self.clients.claim())
   );
@@ -40,6 +40,8 @@ self.addEventListener('fetch', (event) => {
   // Never cache API calls, dynamic PHP endpoints, or range video requests
   if (
     event.request.method !== 'GET' ||
+    url.origin !== self.location.origin ||
+    ['video', 'audio'].includes(event.request.destination) ||
     url.pathname.endsWith('api.php') ||
     url.pathname.endsWith('install.php') ||
     url.pathname.endsWith('series-excel.php') ||
@@ -55,6 +57,9 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
+
+  // Restrict caching to static assets, never arbitrary dynamic responses.
+  if (!/\.(?:js|css|woff2?|ttf|svg|png|jpe?g|webp|ico)$/i.test(url.pathname)) return;
 
   // Cache-First for versioned static assets
   event.respondWith(

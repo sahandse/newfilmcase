@@ -38,6 +38,8 @@ jobs:
           node --check public/assets/app.js
           node --check public/assets/ui.js
           node --check public/assets/studio.js
+          node tests/api-failure.mjs
+          node tests/service-worker.mjs
           node tests/media-links.mjs
           node tests/streaming-layout.mjs
           node tests/vispar-adaptation.mjs
