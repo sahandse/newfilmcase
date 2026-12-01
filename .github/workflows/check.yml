@@ -40,7 +40,6 @@ jobs:
           node --check public/assets/app.js
           node --check public/assets/ui.js
           node --check public/assets/studio.js
-          node tests/home-layout-ui.mjs
           node tests/api-failure.mjs
           node tests/service-worker.mjs
           node tests/media-links.mjs
@@ -67,7 +66,9 @@ jobs:
       - name: Install isolated UI test dependencies
         run: npm ci --prefix tests --ignore-scripts --no-audit --no-fund
       - name: Verify frontend interactions in a DOM environment
-        run: node --experimental-vm-modules tests/ui.mjs
+        run: |
+          node --experimental-vm-modules tests/ui.mjs
+          node tests/home-layout-ui.mjs
   mysql:
     runs-on: ubuntu-latest
     services:
