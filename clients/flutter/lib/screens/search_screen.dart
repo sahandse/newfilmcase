@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/title_item.dart';
 import '../services/api_service.dart';
@@ -6,7 +7,8 @@ import '../widgets/movie_card.dart';
 import 'detail_screen.dart';
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key});
+  final String initialKind, initialLanguage, initialGenre, initialCountry;
+  const SearchScreen({super.key, this.initialKind = '', this.initialLanguage = '', this.initialGenre = '', this.initialCountry = ''});
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -19,28 +21,39 @@ class _SearchScreenState extends State<SearchScreen> {
   List<TitleItem> _results = [];
   bool _isLoading = false;
   String _selectedKind = '';
+  int _request = 0;
+  Timer? _debounce;
+  bool _failed = false;
 
   @override
   void initState() {
     super.initState();
+    _selectedKind = widget.initialKind;
     _performSearch('');
   }
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
   Future<void> _performSearch(String query) async {
     setState(() => _isLoading = true);
-    final items = await _apiService.searchCatalog(
+    final request = ++_request;
+    List<TitleItem> items;
+    try { items = await _apiService.searchCatalog(
       query: query,
-      kind: _selectedKind,
-    );
-    if (mounted) {
+      kind: _selectedKind, language: widget.initialLanguage, genre: widget.initialGenre, country: widget.initialCountry,
+    ); } catch (_) {
+      if (mounted && request == _request) setState(() { _failed = true; _isLoading = false; });
+      return;
+    }
+    if (mounted && request == _request) {
       setState(() {
         _results = items;
+        _failed = false;
         _isLoading = false;
       });
     }
@@ -67,9 +80,9 @@ class _SearchScreenState extends State<SearchScreen> {
                 textInputAction: TextInputAction.search,
                 onSubmitted: _performSearch,
                 onChanged: (val) {
-                  if (val.isEmpty || val.length >= 2) {
-                    _performSearch(val);
-                  }
+                  _debounce?.cancel();
+                  _request++;
+                  _debounce = Timer(const Duration(milliseconds: 350), () => _performSearch(val));
                 },
                 decoration: InputDecoration(
                   hintText: 'نام فیلم، سریال، بازیگر یا ژانر...',
@@ -117,7 +130,7 @@ class _SearchScreenState extends State<SearchScreen> {
           Expanded(
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator(color: AppTheme.primary))
-                : _results.isEmpty
+                : _failed ? Center(child: TextButton(onPressed: () => _performSearch(_searchController.text), child: const Text('خطا در اتصال؛ تلاش دوباره'))) : _results.isEmpty
                     ? Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
