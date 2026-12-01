@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/title_item.dart';
-import '../models/episode_item.dart';
 import '../models/media_source.dart';
 import '../services/api_service.dart';
 import '../services/favorites_service.dart';
@@ -104,6 +104,17 @@ class _DetailScreenState extends State<DetailScreen> {
           duration: const Duration(seconds: 2),
         ),
       );
+    }
+  }
+
+  void _openEpisode(int id) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => DetailScreen(titleId: id)));
+  }
+
+  Future<void> _openLink(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.scheme != 'https' || !await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('امکان باز کردن لینک وجود ندارد.')));
     }
   }
 
@@ -278,7 +289,7 @@ class _DetailScreenState extends State<DetailScreen> {
                     children: [
                       Expanded(
                         child: ElevatedButton.icon(
-                          onPressed: () => _playVideo(),
+                          onPressed: _title.isSeries ? (_title.episodes.isEmpty ? null : () => _openEpisode(_title.episodes.first.id)) : () => _playVideo(),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppTheme.primary,
                             foregroundColor: Colors.black,
@@ -379,7 +390,7 @@ class _DetailScreenState extends State<DetailScreen> {
                   const SizedBox(height: 20),
 
                   // Synopsis (خلاصه داستان)
-                  if (_title.plotFa != null && _title.plotFa!.isNotEmpty) ...[
+                  if ((_title.plotFa ?? _title.plot ?? '').isNotEmpty) ...[
                     const Text(
                       'خلاصه داستان',
                       style: TextStyle(
@@ -391,7 +402,7 @@ class _DetailScreenState extends State<DetailScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      _title.plotFa!,
+                      (_title.plotFa?.isNotEmpty == true ? _title.plotFa : _title.plot) ?? '',
                       style: const TextStyle(
                         color: AppTheme.textSecondary,
                         fontSize: 13,
@@ -402,6 +413,14 @@ class _DetailScreenState extends State<DetailScreen> {
                     const SizedBox(height: 24),
                   ],
 
+                  if (_title.omdb.isNotEmpty) ...[
+                    Text('اطلاعات اثر', style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    for (final entry in {'Director':'کارگردان','Actors':'بازیگران','Writer':'نویسنده','Country':'کشور','Language':'زبان','Awards':'جوایز','Runtime':'مدت زمان','Rated':'رده‌بندی سنی'}.entries)
+                      if (_title.omdb[entry.key] != null && _title.omdb[entry.key] != 'N/A' && _title.omdb[entry.key].toString().isNotEmpty)
+                        Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Text('${entry.value}: ${_title.omdb[entry.key]}', style: const TextStyle(color: AppTheme.textSecondary))),
+                    const SizedBox(height: 16),
+                  ],
                   // If SERIES: Show Filimo Season Selector & Episodes
                   if (_title.isSeries) ...[
                     const Divider(color: Colors.white10),
@@ -418,19 +437,8 @@ class _DetailScreenState extends State<DetailScreen> {
                     const SizedBox(height: 12),
                     SeasonSelectorWidget(
                       episodes: _title.episodes,
-                      onEpisodePlay: (ep) => _playVideo(
-                        title: '${_title.displayName} - فصل ${PersianUtils.toPersianDigits(ep.season)} قسمت ${PersianUtils.toPersianDigits(ep.episode)}',
-                      ),
-                      onEpisodeDownload: (ep) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'لینک‌های دانلود قسمت ${PersianUtils.toPersianDigits(ep.episode)} آماده است.',
-                              style: const TextStyle(fontFamily: AppTheme.fontFamily),
-                            ),
-                          ),
-                        );
-                      },
+                      onEpisodePlay: (ep) => _openEpisode(ep.id),
+                      onEpisodeDownload: (ep) => _openEpisode(ep.id),
                     ),
                   ] else ...[
                     // If MOVIE: Show Download and Play Qualities Sheet
@@ -485,7 +493,7 @@ class _DetailScreenState extends State<DetailScreen> {
       children: allVersions.map((entry) {
         final v = entry['version'] as MediaVersion;
         final langLabel = entry['label'] as String;
-        final playUrl = v.streamUrl ?? v.downloadUrl;
+        final playUrl = v.accessMode == 'paid' ? null : (v.streamUrl ?? v.downloadUrl);
         return Container(
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -497,11 +505,11 @@ class _DetailScreenState extends State<DetailScreen> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
+              Expanded(child: Row(
                 children: [
                   const Icon(Icons.hd_outlined, color: AppTheme.primary, size: 22),
                   const SizedBox(width: 10),
-                  Column(
+                  Expanded(child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
@@ -523,11 +531,13 @@ class _DetailScreenState extends State<DetailScreen> {
                           ),
                         ),
                     ],
-                  ),
+                  )),
                 ],
-              ),
+              )),
               Row(
                 children: [
+                  if (v.accessMode == 'paid' && v.purchaseUrl != null) IconButton(onPressed: () => _openLink(v.purchaseUrl!), icon: const Icon(Icons.shopping_bag_outlined), tooltip: 'خرید نسخه'),
+                  if (v.accessMode != 'paid' && v.downloadUrl != null) IconButton(onPressed: () => _openLink(v.downloadUrl!), icon: const Icon(Icons.download_outlined), tooltip: 'دانلود'),
                   IconButton(
                     onPressed: playUrl != null && playUrl.isNotEmpty
                         ? () => _playVideo(url: playUrl, title: '${_title.displayName} (${v.qualityDisplay})')
