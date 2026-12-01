@@ -29,6 +29,7 @@ class _DetailScreenState extends State<DetailScreen> {
   final ApiService _apiService = ApiService();
   late TitleItem _title;
   bool _isLoading = true;
+  bool _failed = false;
   bool _isBookmarked = false;
   int _userRating = 0;
 
@@ -37,7 +38,7 @@ class _DetailScreenState extends State<DetailScreen> {
     super.initState();
     if (widget.initialTitle != null) {
       _title = widget.initialTitle!;
-      _isLoading = false;
+      _isLoading = true;
     }
     _fetchDetail();
     _checkBookmark();
@@ -70,7 +71,10 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Future<void> _fetchDetail() async {
-    final detail = await _apiService.getTitleDetail(widget.titleId);
+    if (mounted) setState(() { _isLoading = true; _failed = false; });
+    TitleItem? detail;
+    try { detail = await _apiService.getTitleDetail(widget.titleId); } catch (_) {}
+    if (detail == null && mounted) { setState(() { _failed = true; _isLoading = false; }); return; }
     if (detail != null && mounted) {
       setState(() {
         _title = detail;
@@ -125,6 +129,7 @@ class _DetailScreenState extends State<DetailScreen> {
       );
     }
 
+    if (_failed) return Scaffold(appBar: AppBar(), body: Center(child: TextButton(onPressed: _fetchDetail, child: const Text('اثر در دسترس نیست؛ تلاش دوباره'))));
     return Scaffold(
       body: CustomScrollView(
         slivers: [
