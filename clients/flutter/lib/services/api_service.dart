@@ -92,12 +92,7 @@ class ApiService {
       try {
         return await _request(uri);
       } on TimeoutException {
-        if (attempt == maxRetries) {
-          throw const ApiException(
-            'زمان اتصال به سرور به پایان رسید. لطفاً دوباره تلاش کنید.',
-            isTimeout: true,
-          );
-        }
+        if (attempt == maxRetries) rethrow;
       } on SocketException {
         if (attempt == maxRetries) {
           throw const ApiException(
