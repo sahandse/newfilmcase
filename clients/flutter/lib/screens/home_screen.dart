@@ -108,7 +108,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       onWatchTap: _navigateToPlayer,
                       onBookmarkTap: (item) async {
                         final saved = await FavoritesService.toggleBookmark(item.id);
-                        if (!mounted) return;
+                        if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(

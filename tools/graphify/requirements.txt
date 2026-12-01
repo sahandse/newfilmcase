@@ -1,0 +1,2 @@
+# Development-only, official Graphify-Labs CLI. Not a cPanel or app dependency.
+graphifyy==0.9.124

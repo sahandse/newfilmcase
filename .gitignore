@@ -19,3 +19,5 @@ node_modules/
 
 /clients/flutter/.flutter-plugins
 /clients/flutter/.flutter-plugins-dependencies
+/.tools/
+/graphify-out/

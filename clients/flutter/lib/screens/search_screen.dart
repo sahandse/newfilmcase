@@ -36,6 +36,7 @@ class _SearchScreenState extends State<SearchScreen> {
   void dispose() {
     _debounce?.cancel();
     _searchController.dispose();
+    _apiService.close();
     super.dispose();
   }
 

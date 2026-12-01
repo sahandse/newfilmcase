@@ -45,6 +45,12 @@ class _DetailScreenState extends State<DetailScreen> {
     _loadUserRating();
   }
 
+  @override
+  void dispose() {
+    _apiService.close();
+    super.dispose();
+  }
+
   Future<void> _loadUserRating() async {
     final prefs = await SharedPreferences.getInstance();
     if (mounted) {

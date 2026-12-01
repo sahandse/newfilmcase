@@ -8,13 +8,31 @@ class ApiService {
     'FILMCASE_API_URL', defaultValue: 'https://filmcase.ir/api.php',
   );
   final http.Client _client;
-  ApiService({http.Client? client}) : _client = client ?? http.Client();
+  final Uri _base;
+  final Duration timeout;
+  final Map<String, Future<Map<String, dynamic>>> _pending = {};
+  ApiService({http.Client? client, String? endpoint,
+    this.timeout = const Duration(seconds: 12)})
+    : _client = client ?? http.Client(), _base = Uri.parse(endpoint ?? baseUrl) {
+    if (!_base.hasAuthority || _base.userInfo.isNotEmpty ||
+        !['https', 'http'].contains(_base.scheme)) {
+      throw const FormatException('Invalid Filmcase API URL');
+    }
+  }
 
   Future<Map<String, dynamic>> _get(String route, [Map<String, String> params = const {}]) async {
-    final base = Uri.parse(baseUrl);
-    final uri = base.replace(queryParameters: {...base.queryParameters, 'route': route, ...params});
-    final res = await _client.get(uri, headers: {'Accept': 'application/json'})
-        .timeout(const Duration(seconds: 12));
+    final uri = _base.replace(queryParameters: {..._base.queryParameters, 'route': route, ...params});
+    final key = uri.toString();
+    final existing = _pending[key];
+    if (existing != null) return existing;
+    final request = _request(uri);
+    _pending[key] = request;
+    try { return await request; }
+    finally { if (identical(_pending[key], request)) _pending.remove(key); }
+  }
+
+  Future<Map<String, dynamic>> _request(Uri uri) async {
+    final res = await _client.get(uri, headers: {'Accept': 'application/json'}).timeout(timeout);
     if (res.statusCode != 200) throw http.ClientException('API HTTP ${res.statusCode}', uri);
     final data = jsonDecode(utf8.decode(res.bodyBytes));
     if (data is! Map<String, dynamic> || data.containsKey('error')) {
@@ -23,9 +41,33 @@ class ApiService {
     return data;
   }
 
+  dynamic _normalize(dynamic value, [String key = '']) {
+    if (value is Map<String, dynamic>) {
+      return value.map((k, v) => MapEntry(k, _normalize(v, k)));
+    }
+    if (value is List) return value.map((v) => _normalize(v)).toList();
+    if (value is String) {
+      if (value.trim() == 'N/A' || value.trim().isEmpty) return null;
+      if (['poster', 'backdrop', 'trailer', 'stream_url', 'download_url', 'purchase_url'].contains(key)) {
+        final uri = _base.resolve(value);
+        if (!['http', 'https'].contains(uri.scheme) || uri.userInfo.isNotEmpty) return null;
+        return uri.toString();
+      }
+    }
+    return value;
+  }
+
+  TitleItem _title(dynamic raw) {
+    if (raw is! Map<String, dynamic>) throw const FormatException('Invalid catalog title');
+    final normalized = _normalize(raw) as Map<String, dynamic>;
+    final title = TitleItem.fromJson(normalized);
+    if (title.id <= 0) throw const FormatException('Invalid title ID');
+    return title;
+  }
+
   List<TitleItem> _items(dynamic raw) {
     if (raw is! List) throw const FormatException('Missing catalog items');
-    return raw.map((item) => TitleItem.fromJson(item as Map<String, dynamic>)).toList();
+    return raw.map(_title).toList();
   }
 
   Future<Map<String, List<TitleItem>>> getHomeFeed() async {
@@ -45,7 +87,7 @@ class ApiService {
   Future<TitleItem?> getTitleDetail(int id) async {
     try {
       final data = await _get('title', {'id': '$id'});
-      return TitleItem.fromJson(data);
+      return _title(data);
     } on http.ClientException catch (e) {
       if (e.message == 'API HTTP 404') return null;
       rethrow;
