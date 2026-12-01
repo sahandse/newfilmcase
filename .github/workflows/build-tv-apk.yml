@@ -1,0 +1,73 @@
+name: Android TV validation and candidate builds
+
+on:
+  push:
+    branches:
+      - main
+      - android-live-sync
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-tv:
+    name: Validate and build Filmcase Android TV
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java Development Kit (JDK 17)
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Prepare Flutter Android TV Project
+        run: |
+          cd clients/flutter
+          flutter create . --platforms=android --org com.filmcase --project-name filmcase_tv
+          python3 -c "from pathlib import Path; p=Path('android/app/src/main/AndroidManifest.xml'); s=p.read_text(); s=s.replace('<application', '<uses-permission android:name=\"android.permission.INTERNET\" />\n    <uses-feature android:name=\"android.software.leanback\" android:required=\"false\" />\n    <uses-feature android:name=\"android.hardware.touchscreen\" android:required=\"false\" />\n    <application', 1); s=s.replace('android.intent.category.LAUNCHER\"/>', 'android.intent.category.LAUNCHER\"/>\n                <category android:name=\"android.intent.category.LEANBACK_LAUNCHER\"/>', 1); p.write_text(s)"
+          if [ -f test/widget_test.dart ] && grep -q 'MyApp()' test/widget_test.dart; then rm test/widget_test.dart; fi
+          flutter pub get
+
+      - name: Analyze Flutter
+        run: cd clients/flutter && flutter analyze
+
+      - name: Test Flutter contracts
+        run: cd clients/flutter && flutter test
+
+      - name: Build Android TV Release APK
+        run: |
+          cd clients/flutter
+          flutter build apk --release -t lib/main_tv.dart --dart-define=FILMCASE_API_URL="${{ vars.FILMCASE_API_URL || 'https://filmcase.ir/api.php' }}"
+
+      - name: Build Android TV App Bundle
+        run: |
+          cd clients/flutter
+          flutter build appbundle --release -t lib/main_tv.dart --dart-define=FILMCASE_API_URL="${{ vars.FILMCASE_API_URL || 'https://filmcase.ir/api.php' }}"
+
+      - name: Copy & Rename TV Artifacts
+        run: |
+          mkdir -p build-tv-output
+          cp clients/flutter/build/app/outputs/flutter-apk/app-release.apk build-tv-output/filmcase-tv.apk
+          cp clients/flutter/build/app/outputs/bundle/release/app-release.aab build-tv-output/filmcase-tv.aab
+          cd build-tv-output
+          sha256sum filmcase-tv.apk filmcase-tv.aab > SHA256SUMS
+
+      - name: Upload TV candidate artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: filmcase-tv-candidate
+          path: build-tv-output/
+          if-no-files-found: error
