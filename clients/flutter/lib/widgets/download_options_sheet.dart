@@ -4,7 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/media_source.dart';
 
 class DownloadOptionsSheet extends StatelessWidget {
-  final MediaSource source;
+  final MediaVersion source;
   final String titleName;
 
   const DownloadOptionsSheet({
@@ -15,7 +15,7 @@ class DownloadOptionsSheet extends StatelessWidget {
 
   static Future<void> show(
     BuildContext context, {
-    required MediaSource source,
+    required MediaVersion source,
     required String titleName,
   }) {
     return showModalBottomSheet<void>(
@@ -91,9 +91,8 @@ class DownloadOptionsSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final subtitleParts = <String>[
-      if (source.quality.isNotEmpty) source.quality,
-      if (source.languageLabel.isNotEmpty) source.languageLabel,
-      if (source.size != null && source.size!.isNotEmpty) source.size!,
+      if (source.qualityDisplay.isNotEmpty) source.qualityDisplay,
+      if (source.sizeLabel.isNotEmpty) source.sizeLabel,
     ];
 
     return SafeArea(

@@ -20,17 +20,30 @@ class _ReelsScreenState extends State<ReelsScreen> with WidgetsBindingObserver {
   final Map<int, VideoPlayerController> _controllers = {};
 
   List<TitleItem> _items = [];
+  Set<int> _bookmarkedIds = {};
   bool _loading = true;
   String? _error;
   bool _isOffline = false;
   int _activeIndex = 0;
   bool _muted = false;
 
+  String? _trailerUrl(TitleItem item) {
+    final raw = item.omdb['trailer']?.toString().trim();
+    if (raw == null || raw.isEmpty || raw == 'N/A') return null;
+    return raw;
+  }
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _loadBookmarks();
     _loadTeasers();
+  }
+
+  Future<void> _loadBookmarks() async {
+    final ids = await FavoritesService.getBookmarkedIds();
+    if (mounted) setState(() => _bookmarkedIds = ids.toSet());
   }
 
   @override
@@ -67,8 +80,8 @@ class _ReelsScreenState extends State<ReelsScreen> with WidgetsBindingObserver {
       _isOffline = false;
     });
     try {
-      final results = await _api.searchCatalog(page: 1, limit: 48);
-      final withTrailer = results.where((t) => t.trailer != null && t.trailer!.isNotEmpty).toList();
+      final results = await _api.searchCatalog(page: 1);
+      final withTrailer = results.where((t) => _trailerUrl(t) != null).toList();
       if (!mounted) return;
       setState(() {
         _items = withTrailer;
@@ -100,8 +113,8 @@ class _ReelsScreenState extends State<ReelsScreen> with WidgetsBindingObserver {
       _controllers[index]?.play();
       return;
     }
-    final url = _items[index].trailer;
-    if (url == null || url.isEmpty) return;
+    final url = _trailerUrl(_items[index]);
+    if (url == null) return;
 
     final controller = VideoPlayerController.networkUrl(Uri.parse(url));
     _controllers[index] = controller;
@@ -122,7 +135,6 @@ class _ReelsScreenState extends State<ReelsScreen> with WidgetsBindingObserver {
     _controllers[_activeIndex]?.pause();
     setState(() => _activeIndex = newIndex);
     _initController(newIndex);
-    // Dispose controllers far from active index to save memory
     final toRemove = _controllers.keys.where((k) => (k - newIndex).abs() > 1).toList();
     for (final k in toRemove) {
       _controllers[k]?.dispose();
@@ -155,6 +167,8 @@ class _ReelsScreenState extends State<ReelsScreen> with WidgetsBindingObserver {
         final item = _items[index];
         final controller = _controllers[index];
         final initialized = controller != null && controller.value.isInitialized;
+        final displayName = item.titleFa.isNotEmpty ? item.titleFa : item.title;
+        final plotText = (item.plotFa != null && item.plotFa!.isNotEmpty) ? item.plotFa : item.plot;
 
         return Stack(
           fit: StackFit.expand,
@@ -209,19 +223,27 @@ class _ReelsScreenState extends State<ReelsScreen> with WidgetsBindingObserver {
                   const SizedBox(height: 8),
                   IconButton(
                     icon: Icon(
-                      FavoritesService.instance.contains(item.id) ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                      _bookmarkedIds.contains(item.id) ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
                       color: Colors.white,
                     ),
                     onPressed: () async {
-                      await FavoritesService.instance.toggle(item);
-                      if (mounted) setState(() {});
+                      final added = await FavoritesService.toggleBookmark(item.id);
+                      if (mounted) {
+                        setState(() {
+                          if (added) {
+                            _bookmarkedIds.add(item.id);
+                          } else {
+                            _bookmarkedIds.remove(item.id);
+                          }
+                        });
+                      }
                     },
                   ),
                   const SizedBox(height: 8),
                   IconButton(
                     icon: const Icon(Icons.info_outline_rounded, color: Colors.white),
                     onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => DetailScreen(titleId: item.id, initial: item)),
+                      MaterialPageRoute(builder: (_) => DetailScreen(titleId: item.id, initialTitle: item)),
                     ),
                   ),
                 ],
@@ -236,7 +258,7 @@ class _ReelsScreenState extends State<ReelsScreen> with WidgetsBindingObserver {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    item.displayTitle,
+                    displayName,
                     style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -244,17 +266,17 @@ class _ReelsScreenState extends State<ReelsScreen> with WidgetsBindingObserver {
                   const SizedBox(height: 4),
                   Text(
                     [
-                      if (item.year != null) '${item.year}',
-                      if (item.imdbRating != null) 'IMDb ${item.imdbRating}',
-                      item.isSeries ? 'سریال' : 'فیلم',
-                      if (item.isPaid) 'خریدنی' else 'رایگان',
+                      if (item.year.isNotEmpty) item.year,
+                      if (item.rating > 0) 'IMDb ${item.rating}',
+                      item.kind == 'series' ? 'سریال' : 'فیلم',
+                      if (!item.isFree) 'خریدنی' else 'رایگان',
                     ].join(' • '),
                     style: const TextStyle(color: Colors.white70, fontSize: 12),
                   ),
-                  if (item.plot != null && item.plot!.isNotEmpty) ...[
+                  if (plotText != null && plotText.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Text(
-                      item.plot!,
+                      plotText,
                       style: const TextStyle(color: Colors.white70, fontSize: 13),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
