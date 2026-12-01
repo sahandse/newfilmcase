@@ -77,7 +77,7 @@ class _DetailScreenState extends State<DetailScreen> {
     if (detail == null && mounted) { setState(() { _failed = true; _isLoading = false; }); return; }
     if (detail != null && mounted) {
       setState(() {
-        _title = detail;
+        _title = detail!;
         _isLoading = false;
       });
     }
