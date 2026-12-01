@@ -32,7 +32,7 @@ class _CacheEntry {
 /// The deployed Filmcase API is the only authoritative catalog.
 class ApiService {
   static const String baseUrl = String.fromEnvironment(
-    'FILMCASE_API_URL', defaultValue: 'https://filmcase.ir/api.php',
+    'FILMCASE_API_URL', defaultValue: 'https://new.filmcase.ir/api.php',
   );
   final http.Client _client;
   final Uri _base;
@@ -148,10 +148,10 @@ class ApiService {
     return raw.map(_title).toList();
   }
 
-  Future<HomeFeed> getHomeLayout() async => HomeFeed.fromJson(_normalize(await _get('home')) as Map<String, dynamic>);
+  Future<HomeFeed> getHomeLayout() async => HomeFeed.fromJson(_normalize(await _get('home', const {}, true)) as Map<String, dynamic>);
 
   Future<Map<String, List<TitleItem>>> getHomeFeed() async {
-    final data = await _get('home');
+    final data = await _get('home', const {}, true);
     return {for (final key in ['latest', 'movies', 'series', 'dubbed', 'episodes'])
       key: _items(data[key] ?? [])};
   }
@@ -175,7 +175,7 @@ class ApiService {
 
   Future<TitleItem?> getTitleDetail(int id) async {
     try {
-      final data = await _get('title', {'id': '$id'});
+      final data = await _get('title', {'id': '$id'}, true);
       return _title(data);
     } on http.ClientException catch (e) {
       if (e.message == 'API HTTP 404') return null;
