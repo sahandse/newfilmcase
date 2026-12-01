@@ -21,6 +21,8 @@ jobs:
         run: find app bin public tests -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Test catalog and IMDb import contracts
         run: php tests/run.php
+      - name: Test cinema feeds without network dependencies
+        run: php tests/cinema_feed.php
       - name: Test series spreadsheet import
         run: php tests/series_sheet.php
       - name: Test OMDb people and metadata
