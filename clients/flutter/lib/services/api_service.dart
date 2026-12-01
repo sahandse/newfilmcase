@@ -1,7 +1,33 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import '../models/title_item.dart';
 import '../models/home_feed.dart';
+
+class ApiException implements Exception {
+  final String message;
+  final int? statusCode;
+  final bool isOffline;
+  final bool isTimeout;
+
+  const ApiException(
+    this.message, {
+    this.statusCode,
+    this.isOffline = false,
+    this.isTimeout = false,
+  });
+
+  @override
+  String toString() => message;
+}
+
+class _CacheEntry {
+  final Map<String, dynamic> data;
+  final DateTime expiresAt;
+  _CacheEntry(this.data, this.expiresAt);
+  bool get isExpired => DateTime.now().isAfter(expiresAt);
+}
 
 /// The deployed Filmcase API is the only authoritative catalog.
 class ApiService {
@@ -11,25 +37,81 @@ class ApiService {
   final http.Client _client;
   final Uri _base;
   final Duration timeout;
+  final Duration cacheTtl;
+  final int maxRetries;
   final Map<String, Future<Map<String, dynamic>>> _pending = {};
-  ApiService({http.Client? client, String? endpoint,
-    this.timeout = const Duration(seconds: 12)})
-    : _client = client ?? http.Client(), _base = Uri.parse(endpoint ?? baseUrl) {
+  final Map<String, _CacheEntry> _cache = {};
+
+  ApiService({
+    http.Client? client,
+    String? endpoint,
+    this.timeout = const Duration(seconds: 12),
+    this.cacheTtl = const Duration(minutes: 5),
+    this.maxRetries = 2,
+  })  : _client = client ?? http.Client(),
+        _base = Uri.parse(endpoint ?? baseUrl) {
     if (!_base.hasAuthority || _base.userInfo.isNotEmpty ||
         !['https', 'http'].contains(_base.scheme)) {
       throw const FormatException('Invalid Filmcase API URL');
     }
   }
 
-  Future<Map<String, dynamic>> _get(String route, [Map<String, String> params = const {}]) async {
+  void clearCache() => _cache.clear();
+
+  Future<Map<String, dynamic>> _get(
+    String route, [
+    Map<String, String> params = const {},
+    bool forceRefresh = false,
+  ]) async {
     final uri = _base.replace(queryParameters: {..._base.queryParameters, ...params, 'route': route});
     final key = uri.toString();
+    if (!forceRefresh && cacheTtl > Duration.zero) {
+      final cached = _cache[key];
+      if (cached != null && !cached.isExpired) {
+        return cached.data;
+      }
+    }
     final existing = _pending[key];
     if (existing != null) return existing;
-    final request = _request(uri);
+    final request = _requestWithRetry(uri).then((data) {
+      if (cacheTtl > Duration.zero) {
+        _cache[key] = _CacheEntry(data, DateTime.now().add(cacheTtl));
+      }
+      return data;
+    });
     _pending[key] = request;
-    try { return await request; }
-    finally { if (identical(_pending[key], request)) _pending.remove(key); }
+    try {
+      return await request;
+    } finally {
+      if (identical(_pending[key], request)) _pending.remove(key);
+    }
+  }
+
+  Future<Map<String, dynamic>> _requestWithRetry(Uri uri) async {
+    for (int attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        return await _request(uri);
+      } on TimeoutException {
+        if (attempt == maxRetries) {
+          throw const ApiException(
+            'زمان اتصال به سرور به پایان رسید. لطفاً دوباره تلاش کنید.',
+            isTimeout: true,
+          );
+        }
+      } on SocketException {
+        if (attempt == maxRetries) {
+          throw const ApiException(
+            'اتصال به اینترنت برقرار نیست.',
+            isOffline: true,
+          );
+        }
+      } on http.ClientException catch (e) {
+        final isServerError = e.message.contains('API HTTP 5');
+        if (!isServerError || attempt == maxRetries) rethrow;
+      }
+      await Future.delayed(Duration(milliseconds: 300 * (attempt + 1)));
+    }
+    throw const ApiException('خطای ناشناخته در ارتباط با سرور');
   }
 
   Future<Map<String, dynamic>> _request(Uri uri) async {
