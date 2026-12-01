@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - android-live-sync
   workflow_dispatch:
 
 permissions:
@@ -34,13 +35,17 @@ jobs:
       - name: Prepare Flutter Android Project
         run: |
           cd clients/flutter
-          flutter create . --org com.filmcase --project-name filmcase_app
+          flutter create . --platforms=android --org com.filmcase --project-name filmcase_app
+          python3 -c "from pathlib import Path; p=Path('android/app/src/main/AndroidManifest.xml'); s=p.read_text(); p.write_text(s.replace('<application', '<uses-permission android:name=\"android.permission.INTERNET\" />\\n    <application', 1))"
           flutter pub get
+
+      - name: Analyze Flutter
+        run: cd clients/flutter && flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Build Android Release APK
         run: |
           cd clients/flutter
-          flutter build apk --release
+          flutter build apk --release --dart-define=FILMCASE_API_URL="${{ vars.FILMCASE_API_URL || 'https://filmcase.ir/api.php' }}"
 
       - name: Copy & Rename APK
         run: |
