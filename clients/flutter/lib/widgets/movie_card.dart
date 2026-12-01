@@ -20,14 +20,17 @@ class MovieCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
     final effectiveWidth = width.isFinite ? width : constraints.maxWidth;
-    final height = (effectiveWidth * 1.5).clamp(0.0, constraints.hasBoundedHeight ? (constraints.maxHeight - 48).clamp(0.0, double.infinity) : double.infinity).toDouble(); // 2:3 ratio
+    final scaler = MediaQuery.textScalerOf(context);
+    final footer = scaler.scale(13) * 1.5 + scaler.scale(11) * 1.5 + 12;
+    final height = (effectiveWidth * 1.5).clamp(0.0, constraints.hasBoundedHeight
+      ? (constraints.maxHeight - footer).clamp(0.0, double.infinity) : double.infinity).toDouble();
 
     return SizedBox(
       width: effectiveWidth,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
-        focusColor: AppTheme.primary.withValues(alpha: 0.3),
+        focusColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.3),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -37,7 +40,7 @@ class MovieCard extends StatelessWidget {
               width: effectiveWidth,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
-                color: AppTheme.surfaceElevated,
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.35),
@@ -55,23 +58,23 @@ class MovieCard extends StatelessWidget {
                       Image.network(
                         item.poster!,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _buildFallbackPoster(),
+                        errorBuilder: (_, __, ___) => _buildFallbackPoster(context),
                         loadingBuilder: (_, child, progress) {
                           if (progress == null) return child;
                           return Container(
-                            color: AppTheme.surfaceElevated,
-                            child: const Center(
+                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                            child: Center(
                               child: SizedBox(
                                 width: 20,
                                 height: 20,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primary),
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Theme.of(context).colorScheme.primary),
                               ),
                             ),
                           );
                         },
                       )
                     else
-                      _buildFallbackPoster(),
+                      _buildFallbackPoster(context),
 
                     // Gradient overlays (Filimo style)
                     Positioned.fill(
@@ -125,8 +128,8 @@ class MovieCard extends StatelessWidget {
               item.displayName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppTheme.textPrimary,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 fontFamily: AppTheme.fontFamily,
@@ -140,8 +143,8 @@ class MovieCard extends StatelessWidget {
                 if (item.year.isNotEmpty) ...[
                   Text(
                     PersianUtils.toPersianDigits(item.year),
-                    style: const TextStyle(
-                      color: AppTheme.textMuted,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       fontSize: 11,
                       fontFamily: AppTheme.fontFamily,
                     ),
@@ -154,8 +157,8 @@ class MovieCard extends StatelessWidget {
                       item.genre!.split(',').first.trim(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: AppTheme.textMuted,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 11,
                         fontFamily: AppTheme.fontFamily,
                       ),
@@ -170,14 +173,14 @@ class MovieCard extends StatelessWidget {
     });
   }
 
-  Widget _buildFallbackPoster() {
+  Widget _buildFallbackPoster(BuildContext context) {
     return Container(
-      color: AppTheme.surfaceElevated,
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Center(
         child: Icon(
           item.isSeries ? Icons.tv_rounded : Icons.movie_rounded,
           size: 40,
-          color: AppTheme.textMuted.withValues(alpha: 0.5),
+          color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.5),
         ),
       ),
     );

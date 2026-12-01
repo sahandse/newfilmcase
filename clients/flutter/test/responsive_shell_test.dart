@@ -12,7 +12,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(theme: AppTheme.darkTheme,
         home: const Directionality(textDirection: TextDirection.rtl,
           child: MainShellScreen(screens: [Text('surface-home'), Text('surface-explore'),
-            Text('surface-library'), Text('surface-profile')]))));
+            Text('surface-fresh'), Text('surface-library'), Text('surface-profile')]))));
       expect(find.byType(NavigationRail), width >= 900 ? findsOneWidget : findsNothing);
       expect(find.byType(NavigationBar), width < 900 ? findsOneWidget : findsNothing);
       await tester.tap(find.byIcon(Icons.explore_outlined));

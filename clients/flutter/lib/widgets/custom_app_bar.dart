@@ -19,27 +19,27 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: AppTheme.background.withValues(alpha: 0.85),
+        color: Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.85),
       ),
       child: SafeArea(
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            // Brand Logo (Filimo-style sleek minimalist typography)
+            // Filmcase wordmark
             Row(
               children: [
                 Container(
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: AppTheme.primary,
+                    color: Theme.of(context).colorScheme.primary,
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Center(
+                  child: Center(
                     child: Text(
                       'F',
                       style: TextStyle(
-                        color: Colors.black,
+                        color: Theme.of(context).colorScheme.onPrimary,
                         fontSize: 20,
                         fontWeight: FontWeight.w900,
                       ),
@@ -47,14 +47,14 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Column(
+                Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'فیلم‌کیس',
                       style: TextStyle(
-                        color: AppTheme.textPrimary,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 16,
                         fontWeight: FontWeight.w900,
                         fontFamily: AppTheme.fontFamily,
@@ -63,7 +63,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                     Text(
                       'FILMCASE',
                       style: TextStyle(
-                        color: AppTheme.primary,
+                        color: Theme.of(context).colorScheme.primary,
                         fontSize: 9,
                         letterSpacing: 1.5,
                         fontWeight: FontWeight.w800,
@@ -79,7 +79,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
               children: [
                 IconButton(
                   onPressed: onSearchTap,
-                  icon: const Icon(Icons.search_rounded, color: AppTheme.textPrimary, size: 24),
+                  icon: Icon(Icons.search_rounded, color: Theme.of(context).colorScheme.onSurface, size: 24),
                   tooltip: 'جستجو',
                 ),
                 IconButton(
@@ -88,9 +88,9 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                     padding: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppTheme.primary.withValues(alpha: 0.5), width: 1.5),
+                      border: Border.all(color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.5), width: 1.5),
                     ),
-                    child: const Icon(Icons.person_rounded, color: AppTheme.textPrimary, size: 18),
+                    child: Icon(Icons.person_rounded, color: Theme.of(context).colorScheme.onSurface, size: 18),
                   ),
                   tooltip: 'پروفایل',
                 ),

@@ -53,10 +53,10 @@ class _SeasonSelectorWidgetState extends State<SeasonSelectorWidget> {
       return Container(
         padding: const EdgeInsets.all(24),
         alignment: Alignment.center,
-        child: const Text(
+        child: Text(
           'قسمتی برای این سریال ثبت نشده است.',
           style: TextStyle(
-            color: AppTheme.textMuted,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontSize: 13,
             fontFamily: AppTheme.fontFamily,
           ),
@@ -78,10 +78,10 @@ class _SeasonSelectorWidgetState extends State<SeasonSelectorWidget> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
-              const Text(
+              Text(
                 'فصل‌ها:',
                 style: TextStyle(
-                  color: AppTheme.textSecondary,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   fontFamily: AppTheme.fontFamily,
@@ -109,16 +109,16 @@ class _SeasonSelectorWidgetState extends State<SeasonSelectorWidget> {
                           duration: const Duration(milliseconds: 200),
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                           decoration: BoxDecoration(
-                            color: isSelected ? AppTheme.primary : AppTheme.surfaceElevated,
+                            color: isSelected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(
-                              color: isSelected ? AppTheme.primary : Colors.white.withValues(alpha: 0.08),
+                              color: isSelected ? Theme.of(context).colorScheme.primary : Colors.white.withValues(alpha: 0.08),
                             ),
                           ),
                           child: Text(
                             'فصل ${PersianUtils.toPersianDigits(seasonNum)}',
                             style: TextStyle(
-                              color: isSelected ? Colors.black : AppTheme.textPrimary,
+                              color: isSelected ? Colors.black : Theme.of(context).colorScheme.onSurface,
                               fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
                               fontSize: 13,
                               fontFamily: AppTheme.fontFamily,

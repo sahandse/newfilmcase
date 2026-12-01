@@ -72,7 +72,7 @@ class _SearchScreenState extends State<SearchScreen> {
             child: Container(
               height: 46,
               decoration: BoxDecoration(
-                color: AppTheme.surfaceElevated,
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
               ),
@@ -87,15 +87,15 @@ class _SearchScreenState extends State<SearchScreen> {
                 },
                 decoration: InputDecoration(
                   hintText: 'نام فیلم، سریال، بازیگر یا ژانر...',
-                  hintStyle: const TextStyle(
-                    color: AppTheme.textMuted,
+                  hintStyle: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     fontSize: 13,
                     fontFamily: AppTheme.fontFamily,
                   ),
-                  prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.textSecondary),
+                  prefixIcon: Icon(Icons.search_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   suffixIcon: _searchController.text.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.close_rounded, color: AppTheme.textMuted, size: 18),
+                          icon: Icon(Icons.close_rounded, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 18),
                           onPressed: () {
                             _searchController.clear();
                             _performSearch('');
@@ -130,18 +130,18 @@ class _SearchScreenState extends State<SearchScreen> {
           // Results Grid
           Expanded(
             child: _isLoading
-                ? const Center(child: CircularProgressIndicator(color: AppTheme.primary))
+                ? Center(child: CircularProgressIndicator(color: Theme.of(context).colorScheme.primary))
                 : _failed ? Center(child: TextButton(onPressed: () => _performSearch(_searchController.text), child: const Text('خطا در اتصال؛ تلاش دوباره'))) : _results.isEmpty
                     ? Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.search_off_rounded, size: 54, color: AppTheme.textMuted.withValues(alpha: 0.4)),
+                            Icon(Icons.search_off_rounded, size: 54, color: Theme.of(context).colorScheme.onSurfaceVariant.withValues(alpha: 0.4)),
                             const SizedBox(height: 12),
-                            const Text(
+                            Text(
                               'نتیجه‌ای یافت نشد.',
                               style: TextStyle(
-                                color: AppTheme.textSecondary,
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
                                 fontSize: 14,
                                 fontFamily: AppTheme.fontFamily,
                               ),
@@ -191,13 +191,13 @@ class _SearchScreenState extends State<SearchScreen> {
         margin: const EdgeInsets.only(left: 8),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppTheme.primary : AppTheme.surfaceElevated,
+          color: isSelected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(100),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? Colors.black : AppTheme.textPrimary,
+            color: isSelected ? Colors.black : Theme.of(context).colorScheme.onSurface,
             fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
             fontSize: 12,
             fontFamily: AppTheme.fontFamily,

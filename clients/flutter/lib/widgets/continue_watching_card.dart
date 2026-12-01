@@ -13,8 +13,8 @@ class ContinueWatchingCard extends StatelessWidget {
     super.key,
     required this.item,
     required this.onTap,
-    this.progress = 0.45,
-    this.remainingMinutes = 24,
+    required this.progress,
+    required this.remainingMinutes,
   });
 
   @override
@@ -34,7 +34,7 @@ class ContinueWatchingCard extends StatelessWidget {
               height: height,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
-                color: AppTheme.surfaceElevated,
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.3),
@@ -52,7 +52,7 @@ class ContinueWatchingCard extends StatelessWidget {
                       Image.network(
                         item.backdrop ?? item.poster!,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(color: AppTheme.surfaceElevated),
+                        errorBuilder: (_, __, ___) => Container(color: Theme.of(context).colorScheme.surfaceContainerHighest),
                       ),
 
                     // Dark overlay
@@ -65,7 +65,7 @@ class ContinueWatchingCard extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: AppTheme.primary.withValues(alpha: 0.9),
+                          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.9),
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(Icons.play_arrow_rounded, color: Colors.black, size: 26),
@@ -84,7 +84,7 @@ class ContinueWatchingCard extends StatelessWidget {
                         child: FractionallySizedBox(
                           widthFactor: progress.clamp(0.05, 1.0),
                           child: Container(
-                            color: AppTheme.primary,
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                         ),
                       ),
@@ -98,8 +98,8 @@ class ContinueWatchingCard extends StatelessWidget {
               item.displayName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppTheme.textPrimary,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 fontFamily: AppTheme.fontFamily,
@@ -108,8 +108,8 @@ class ContinueWatchingCard extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               '${PersianUtils.toPersianDigits(remainingMinutes)} دقیقه باقیمانده',
-              style: const TextStyle(
-                color: AppTheme.textMuted,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 11,
                 fontFamily: AppTheme.fontFamily,
               ),

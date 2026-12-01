@@ -69,7 +69,7 @@ class _DetailScreenState extends State<DetailScreen> {
             'امتیاز ${PersianUtils.toPersianDigits(stars.toString())} از ۱۰ ثبت شد.',
             style: const TextStyle(fontFamily: AppTheme.fontFamily),
           ),
-          backgroundColor: AppTheme.surfaceElevated,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           duration: const Duration(seconds: 2),
         ),
       );
@@ -106,7 +106,7 @@ class _DetailScreenState extends State<DetailScreen> {
             newStatus ? 'به لیست من اضافه شد.' : 'از لیست من حذف شد.',
             style: const TextStyle(fontFamily: AppTheme.fontFamily),
           ),
-          backgroundColor: AppTheme.surfaceElevated,
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           duration: const Duration(seconds: 2),
         ),
       );
@@ -139,9 +139,9 @@ class _DetailScreenState extends State<DetailScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
+      return Scaffold(
         body: Center(
-          child: CircularProgressIndicator(color: AppTheme.primary),
+          child: CircularProgressIndicator(color: Theme.of(context).colorScheme.primary),
         ),
       );
     }
@@ -175,7 +175,7 @@ class _DetailScreenState extends State<DetailScreen> {
                   ),
                   child: Icon(
                     _isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-                    color: _isBookmarked ? AppTheme.primary : Colors.white,
+                    color: _isBookmarked ? Theme.of(context).colorScheme.primary : Colors.white,
                     size: 20,
                   ),
                 ),
@@ -191,7 +191,7 @@ class _DetailScreenState extends State<DetailScreen> {
                     Image.network(
                       _title.backdrop ?? _title.poster!,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => Container(color: AppTheme.surfaceElevated),
+                      errorBuilder: (_, __, ___) => Container(color: Theme.of(context).colorScheme.surfaceContainerHighest),
                     ),
                   Container(
                     decoration: BoxDecoration(
@@ -201,8 +201,8 @@ class _DetailScreenState extends State<DetailScreen> {
                         colors: [
                           Colors.black.withValues(alpha: 0.3),
                           Colors.transparent,
-                          AppTheme.background.withValues(alpha: 0.8),
-                          AppTheme.background,
+                          Theme.of(context).scaffoldBackgroundColor.withValues(alpha: 0.8),
+                          Theme.of(context).scaffoldBackgroundColor,
                         ],
                         stops: const [0.0, 0.3, 0.75, 1.0],
                       ),
@@ -242,8 +242,8 @@ class _DetailScreenState extends State<DetailScreen> {
                   // Persian Title
                   Text(
                     _title.displayName,
-                    style: const TextStyle(
-                      color: AppTheme.textPrimary,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurface,
                       fontSize: 22,
                       fontWeight: FontWeight.w900,
                       fontFamily: AppTheme.fontFamily,
@@ -255,8 +255,8 @@ class _DetailScreenState extends State<DetailScreen> {
                     const SizedBox(height: 4),
                     Text(
                       _title.title,
-                      style: const TextStyle(
-                        color: AppTheme.textMuted,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                       ),
@@ -278,8 +278,8 @@ class _DetailScreenState extends State<DetailScreen> {
                           ),
                           child: Text(
                             g.trim(),
-                            style: const TextStyle(
-                              color: AppTheme.textSecondary,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                               fontSize: 11,
                               fontFamily: AppTheme.fontFamily,
                             ),
@@ -297,7 +297,7 @@ class _DetailScreenState extends State<DetailScreen> {
                         child: ElevatedButton.icon(
                           onPressed: _title.isSeries ? (_title.episodes.isEmpty ? null : () => _openEpisode(_title.episodes.first.id)) : () => _playVideo(),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.primary,
+                            backgroundColor: Theme.of(context).colorScheme.primary,
                             foregroundColor: Colors.black,
                             padding: const EdgeInsets.symmetric(vertical: 13),
                             shape: RoundedRectangleBorder(
@@ -319,7 +319,7 @@ class _DetailScreenState extends State<DetailScreen> {
                       OutlinedButton.icon(
                         onPressed: _toggleBookmark,
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppTheme.textPrimary,
+                          foregroundColor: Theme.of(context).colorScheme.onSurface,
                           side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
                           shape: RoundedRectangleBorder(
@@ -328,7 +328,7 @@ class _DetailScreenState extends State<DetailScreen> {
                         ),
                         icon: Icon(
                           _isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-                          color: _isBookmarked ? AppTheme.primary : AppTheme.textPrimary,
+                          color: _isBookmarked ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurface,
                         ),
                         label: const Text(
                           'لیست من',
@@ -343,7 +343,7 @@ class _DetailScreenState extends State<DetailScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
-                      color: AppTheme.surfaceElevated,
+                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
                     ),
@@ -353,10 +353,10 @@ class _DetailScreenState extends State<DetailScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
+                            Text(
                               'امتیاز شما به این اثر',
                               style: TextStyle(
-                                color: AppTheme.textPrimary,
+                                color: Theme.of(context).colorScheme.onSurface,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 fontFamily: AppTheme.fontFamily,
@@ -365,8 +365,8 @@ class _DetailScreenState extends State<DetailScreen> {
                             if (_userRating > 0)
                               Text(
                                 '${PersianUtils.toPersianDigits(_userRating.toString())} / ۱۰',
-                                style: const TextStyle(
-                                  color: AppTheme.primary,
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.primary,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w800,
                                   fontFamily: AppTheme.fontFamily,
@@ -384,7 +384,7 @@ class _DetailScreenState extends State<DetailScreen> {
                               onTap: () => _setUserRating(star),
                               child: Icon(
                                 active ? Icons.star_rounded : Icons.star_border_rounded,
-                                color: active ? AppTheme.primary : AppTheme.textMuted,
+                                color: active ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
                                 size: 24,
                               ),
                             );
@@ -397,10 +397,10 @@ class _DetailScreenState extends State<DetailScreen> {
 
                   // Synopsis (خلاصه داستان)
                   if ((_title.plotFa ?? _title.plot ?? '').isNotEmpty) ...[
-                    const Text(
+                    Text(
                       'خلاصه داستان',
                       style: TextStyle(
-                        color: AppTheme.textPrimary,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
                         fontFamily: AppTheme.fontFamily,
@@ -409,8 +409,8 @@ class _DetailScreenState extends State<DetailScreen> {
                     const SizedBox(height: 6),
                     Text(
                       (_title.plotFa?.isNotEmpty == true ? _title.plotFa : _title.plot) ?? '',
-                      style: const TextStyle(
-                        color: AppTheme.textSecondary,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         fontSize: 13,
                         height: 1.6,
                         fontFamily: AppTheme.fontFamily,
@@ -424,17 +424,17 @@ class _DetailScreenState extends State<DetailScreen> {
                     const SizedBox(height: 8),
                     for (final entry in {'Director':'کارگردان','Actors':'بازیگران','Writer':'نویسنده','Country':'کشور','Language':'زبان','Awards':'جوایز','Runtime':'مدت زمان','Rated':'رده‌بندی سنی'}.entries)
                       if (_title.omdb[entry.key] != null && _title.omdb[entry.key] != 'N/A' && _title.omdb[entry.key].toString().isNotEmpty)
-                        Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Text('${entry.value}: ${_title.omdb[entry.key]}', style: const TextStyle(color: AppTheme.textSecondary))),
+                        Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Text('${entry.value}: ${_title.omdb[entry.key]}', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))),
                     const SizedBox(height: 16),
                   ],
                   // If SERIES: Show Filimo Season Selector & Episodes
                   if (_title.isSeries) ...[
                     const Divider(color: Colors.white10),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'فصل‌ها و قسمت‌ها',
                       style: TextStyle(
-                        color: AppTheme.textPrimary,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                         fontFamily: AppTheme.fontFamily,
@@ -450,10 +450,10 @@ class _DetailScreenState extends State<DetailScreen> {
                     // If MOVIE: Show Download and Play Qualities Sheet
                     const Divider(color: Colors.white10),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'انتخاب کیفیت پخش و دانلود',
                       style: TextStyle(
-                        color: AppTheme.textPrimary,
+                        color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
                         fontFamily: AppTheme.fontFamily,
@@ -485,12 +485,12 @@ class _DetailScreenState extends State<DetailScreen> {
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: AppTheme.surfaceElevated,
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: const Text(
+        child: Text(
           'لینک پخش یا دانلود برای این اثر ثبت نشده است.',
-          style: TextStyle(color: AppTheme.textMuted, fontFamily: AppTheme.fontFamily, fontSize: 13),
+          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontFamily: AppTheme.fontFamily, fontSize: 13),
         ),
       );
     }
@@ -504,7 +504,7 @@ class _DetailScreenState extends State<DetailScreen> {
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: AppTheme.surfaceElevated,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
           ),
@@ -513,15 +513,15 @@ class _DetailScreenState extends State<DetailScreen> {
             children: [
               Expanded(child: Row(
                 children: [
-                  const Icon(Icons.hd_outlined, color: AppTheme.primary, size: 22),
+                  Icon(Icons.hd_outlined, color: Theme.of(context).colorScheme.primary, size: 22),
                   const SizedBox(width: 10),
                   Expanded(child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         '${v.qualityDisplay} · $langLabel',
-                        style: const TextStyle(
-                          color: AppTheme.textPrimary,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurface,
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           fontFamily: AppTheme.fontFamily,
@@ -530,8 +530,8 @@ class _DetailScreenState extends State<DetailScreen> {
                       if (v.sizeLabel.isNotEmpty)
                         Text(
                           'حجم: ${v.sizeLabel}',
-                          style: const TextStyle(
-                            color: AppTheme.textMuted,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             fontSize: 11,
                             fontFamily: AppTheme.fontFamily,
                           ),
@@ -550,7 +550,7 @@ class _DetailScreenState extends State<DetailScreen> {
                         : null,
                     icon: Icon(
                       Icons.play_circle_filled_rounded,
-                      color: playUrl != null && playUrl.isNotEmpty ? AppTheme.primary : AppTheme.textMuted,
+                      color: playUrl != null && playUrl.isNotEmpty ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
                       size: 28,
                     ),
                     tooltip: 'پخش',

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/catalog_skeleton.dart';
 import '../models/title_item.dart';
 import '../services/api_service.dart';
 import '../services/favorites_service.dart';
@@ -89,12 +90,10 @@ class _HomeScreenState extends State<HomeScreen> {
         },
       ),
       body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(color: AppTheme.primary),
-            )
+          ? const CatalogSkeleton()
           : _failed ? Center(child: TextButton.icon(onPressed: _loadHomeData, icon: const Icon(Icons.refresh), label: const Text('خطا در اتصال؛ تلاش دوباره'))) : RefreshIndicator(
-              color: AppTheme.primary,
-              backgroundColor: AppTheme.surfaceElevated,
+              color: Theme.of(context).colorScheme.primary,
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
               onRefresh: _loadHomeData,
               child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -115,7 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               saved ? 'به لیست من اضافه شد.' : 'از لیست من حذف شد.',
                               style: const TextStyle(fontFamily: AppTheme.fontFamily),
                             ),
-                            backgroundColor: AppTheme.surfaceElevated,
+                            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                             duration: const Duration(seconds: 2),
                           ),
                         );
@@ -214,17 +213,17 @@ class _HomeScreenState extends State<HomeScreen> {
               duration: const Duration(milliseconds: 200),
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
-                color: isSelected ? AppTheme.primary : AppTheme.surfaceElevated,
+                color: isSelected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(100),
                 border: Border.all(
-                  color: isSelected ? AppTheme.primary : Colors.white.withValues(alpha: 0.08),
+                  color: isSelected ? Theme.of(context).colorScheme.primary : Colors.white.withValues(alpha: 0.08),
                   width: 0.8,
                 ),
               ),
               child: Text(
                 cat,
                 style: TextStyle(
-                  color: isSelected ? Colors.black : AppTheme.textPrimary,
+                  color: isSelected ? Colors.black : Theme.of(context).colorScheme.onSurface,
                   fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
                   fontSize: 12,
                   fontFamily: AppTheme.fontFamily,

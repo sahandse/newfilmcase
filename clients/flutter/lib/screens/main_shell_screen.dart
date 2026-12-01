@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
 import 'home_screen.dart';
+import 'fresh_screen.dart';
 import 'search_screen.dart';
 import 'library_screen.dart';
 import 'profile_screen.dart';
@@ -13,26 +13,31 @@ class MainShellScreen extends StatefulWidget {
 }
 class _MainShellScreenState extends State<MainShellScreen> {
   int _currentIndex = 0;
-  static const _labels = ['خانه', 'کاوش', 'کتابخانه', 'پروفایل'];
+  final Set<int> _visited = {0};
+  void _select(int index) => setState(() { _currentIndex = index; _visited.add(index); });
+  static const _labels = ['خانه', 'کاوش', 'تازه‌ها', 'کتابخانه', 'پروفایل'];
   static const _icons = [Icons.home_outlined, Icons.explore_outlined,
-    Icons.bookmarks_outlined, Icons.person_outline_rounded];
-  late final List<Widget> _screens = widget.screens ?? const [
-    HomeScreen(), SearchScreen(), LibraryScreen(), ProfileScreen(),
+    Icons.new_releases_outlined, Icons.bookmarks_outlined, Icons.person_outline_rounded];
+  late final List<Widget> _screens = widget.screens ?? [
+    const HomeScreen(), const SearchScreen(), const FreshScreen(), const LibraryScreen(), const ProfileScreen(),
   ];
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, size) {
     final wide = size.maxWidth >= 900;
-    final content = IndexedStack(index: _currentIndex, children: _screens);
-    return Scaffold(
+    final content = IndexedStack(index: _currentIndex, children: List.generate(_screens.length, (index) =>
+      _visited.contains(index) ? TickerMode(enabled: index == _currentIndex, child: _screens[index]) : const SizedBox.shrink()));
+    return PopScope(canPop: _currentIndex == 0,
+      onPopInvokedWithResult: (didPop, _) { if (!didPop && _currentIndex != 0) _select(0); },
+      child: Scaffold(
       body: wide ? Row(children: [
         NavigationRail(
           extended: size.maxWidth >= 1200,
-          backgroundColor: AppTheme.surface,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           selectedIndex: _currentIndex,
-          onDestinationSelected: (index) => setState(() => _currentIndex = index),
-          leading: const Padding(padding: EdgeInsets.symmetric(vertical: 24),
+          onDestinationSelected: _select,
+          leading: Padding(padding: const EdgeInsets.symmetric(vertical: 24),
             child: Tooltip(message: 'Filmcase', child: Icon(Icons.theaters_rounded,
-              color: AppTheme.primary, size: 36))),
+              color: Theme.of(context).colorScheme.primary, size: 36))),
           destinations: List.generate(_labels.length, (index) =>
             NavigationRailDestination(icon: Icon(_icons[index]), label: Text(_labels[index]))),
         ),
@@ -41,10 +46,10 @@ class _MainShellScreenState extends State<MainShellScreen> {
       ]) : content,
       bottomNavigationBar: wide ? null : NavigationBar(
         selectedIndex: _currentIndex,
-        onDestinationSelected: (index) => setState(() => _currentIndex = index),
+        onDestinationSelected: _select,
         destinations: List.generate(_labels.length, (index) => NavigationDestination(
           icon: Icon(_icons[index]), label: _labels[index])),
       ),
-    );
+    ));
   });
 }

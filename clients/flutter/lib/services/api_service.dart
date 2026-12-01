@@ -84,6 +84,13 @@ class ApiService {
     return _items(data['items']);
   }
 
+  Future<Map<String, dynamic>> getPublicFeed(String route, [Map<String, String> params = const {}]) async {
+    if (!['catalog', 'facets', 'home', 'news', 'calendar', 'boxoffice'].contains(route)) {
+      throw ArgumentError.value(route, 'route', 'Not a public feed');
+    }
+    return _normalize(await _get(route, params)) as Map<String, dynamic>;
+  }
+
   Future<TitleItem?> getTitleDetail(int id) async {
     try {
       final data = await _get('title', {'id': '$id'});
